@@ -353,7 +353,8 @@ function drawGroupsLv(t, G) {
     order.push(perm);
   }
   t.drawOrder = { ...(t.drawOrder || {}), groups: order };
-  setGroups(t, groups.map(({ name, members }) => ({ name, members })));
+  // kedudukan dalam kumpulan dirawakkan supaya A1/A2… tidak menunjukkan tahap
+  setGroups(t, groups.map(({ name, members }) => ({ name, members: shuffle(members) })));
 }
 
 // Import kumpulan yang telah diundi: "A | Nama1 / Nama2 (2) | Nama3 | …"

@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.5';
+const VERSION = 'C1.21.6';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -442,16 +442,19 @@ const subtitleOf = t => [t.name, t.date ? (() => { const d = new Date(t.date + '
 // Susunan cabutan rawak (suspens): setiap kad terus ke slotnya, tetapi turutan cabutan dikocok
 // Rawak tetapi adil: isi slot pertama setiap kotak dahulu (kotak dipilih secara rawak), kemudian slot kedua, dan seterusnya
 const roundSeq = seq => { const by = {}; seq.forEach(x => (by[x.slot] = by[x.slot] || []).push(x)); return Object.keys(by).map(Number).sort((a, b) => a - b).flatMap(r => shuffleSeq(by[r])); };
+// Undian imbang: nama keluar secara rawak dari mana-mana kumpulan; setiap kumpulan diisi dari atas (slot ikut giliran masuk)
+const mixedSeq = G => { const q = G.map(() => 0), order = shuffleSeq(G.flatMap((g, gi) => g.members.map(() => gi))); return order.map(gi => ({ gi, r: q[gi]++ })); };
 const shuffleSeq = seq => { const a = seq.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function playGroupDraw(t) {
   const G = t.groups;
   if (!G.length) return toast('Kumpulan belum dijana');
-  const seq = [];
-  G.forEach((g, gi) => g.members.forEach((id, r) => seq.push({ box: gi, slot: r, name: E.pname(t, id), head: 'KAD DICABUT' })));
+  const lv = t.grpDraw === 'lv' && E.schemeOf(t), seq = [];
+  if (lv) mixedSeq(G).forEach(({ gi, r }) => seq.push({ box: gi, slot: r, name: E.pname(t, G[gi].members[r]), head: 'KAD DICABUT' }));
+  else G.forEach((g, gi) => g.members.forEach((id, r) => seq.push({ box: gi, slot: r, name: E.pname(t, id), head: 'KAD DICABUT' })));
   playDeal({
     title: 'Cabutan Kumpulan', subtitle: subtitleOf(t), logos: clubOf(t).logos,
-    intro: '<small>Semua nama dimasukkan ke dalam satu dek kad dan dikocok. Kad dicabut satu persatu secara rawak — setiap kumpulan diisi seorang dahulu sebelum pusingan seterusnya; tempat setiap nama hanya diketahui bila kad masuk.</small>',
-    boxes: G.map(g => ({ label: `Kumpulan ${g.name}`, slots: g.members.length, slotLabels: g.members.map((_, r) => g.name + (r + 1)) })), seq: roundSeq(seq), hideTo: true, speed: 900, sound: true, music: true, scene: true,
+    intro: lv ? '<small>Undian imbang ikut tahap: setiap kumpulan menerima bilangan pemain setiap tahap yang hampir sama. Nama dicabut secara rawak dan dimasukkan ke kumpulan masing-masing.</small>' : '<small>Semua nama dimasukkan ke dalam satu dek kad dan dikocok. Kad dicabut satu persatu secara rawak — setiap kumpulan diisi seorang dahulu sebelum pusingan seterusnya; tempat setiap nama hanya diketahui bila kad masuk.</small>',
+    boxes: G.map(g => ({ label: `Kumpulan ${g.name}`, slots: g.members.length, slotLabels: g.members.map((_, r) => g.name + (r + 1)) })), seq: lv ? seq : roundSeq(seq), hideTo: true, speed: 900, sound: true, music: true, scene: true,
   });
 }
 function playUnitDraw(t) {
