@@ -1192,3 +1192,7 @@ body.tv .as-bar { display:none; }
 .ks-brk .ks-bk > .bracket { width:max-content; }
 .hc-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:6px; background:rgba(127,140,160,.16); font:700 11px/1.5 var(--mono, monospace); color:inherit; opacity:.85; white-space:nowrap; vertical-align:middle; }
 .b3-nm .hc-tag, .q-sc .hc-tag { font-size:.7em; padding:0 .35em; margin-left:.35em; }
+.ks-bki { display:flex; align-items:center; justify-content:center; gap:4px; margin-top:3px; font-size:9.5px; color:#555; }
+.ks-bki .ks-box { width:26px; height:20px; border-width:1.5px; }
+.ks-c .ks-box + .ks-bki { margin-top:4px; }
+.ks-card .hc-tag, .ks-mat .hc-tag { background:#eef1f6; color:#111; opacity:1; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
