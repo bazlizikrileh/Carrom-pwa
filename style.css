@@ -1196,3 +1196,7 @@ body.tv .as-bar { display:none; }
 .ks-bki .ks-box { width:26px; height:20px; border-width:1.5px; }
 .ks-c .ks-box + .ks-bki { margin-top:4px; }
 .ks-card .hc-tag, .ks-mat .hc-tag { background:#eef1f6; color:#111; opacity:1; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.ks-grid td.ks-c { vertical-align:middle; }
+.ks-c .ks-col { display:block; text-align:center; }
+.ks-c .ks-box { display:block; margin:2px auto 0; }
+.ks-c .ks-box.wide { width:44px; height:30px; }

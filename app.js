@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.23.3';
+const VERSION = 'C1.23.4';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -2878,17 +2878,17 @@ async function viewKadSkor(t) {
     const f = E.fmtFor(t, m.stage), cols = f.bo, h = !team ? E.handicapInfo(t, m.a, m.b) : null;
     // carrom: setiap game = warna buah pihak itu + kotak untuk ditanda (✓) jika menang
     const bk = m.stage === 'group';   // baki hanya dikira di peringkat kumpulan
-    const cell = (side, k, i = 0) => `<td class="ks-c"><span class="ks-col">${E.colourOf(m, side, k + i) === 'w' ? '⚪ Putih' : '⚫ Hitam'}</span><span class="ks-box"></span>${bk ? '<span class="ks-bki">Baki <span class="ks-box"></span></span>' : ''}</td>`;
+    const cell = (side, k, i = 0) => `<td class="ks-c"><span class="ks-col">${E.colourOf(m, side, k + i) === 'w' ? '⚪ Putih' : '⚫ Hitam'}</span><span class="ks-box${bk ? ' wide' : ''}"></span></td>`;
     const grid = (i) => { const [an, bn] = rubberNames(t, m, i); return `<table class="ks-grid"><tr><th></th>${Array.from({ length: cols }, (_, k) => `<th>Game ${k + 1}</th>`).join('')}</tr>
       <tr><td class="ks-n">${esc(!m.a ? sideTxt(t, m, 'a') : team ? (an || E.pname(t, m.a) + ': ________________') : E.pname(t, m.a))}${hcTag(t, m.a)}</td>${Array.from({ length: cols }, (_, k) => cell('a', k, i)).join('')}</tr>
       <tr><td class="ks-n">${esc(!m.b ? sideTxt(t, m, 'b') : team ? (bn || E.pname(t, m.b) + ': ________________') : E.pname(t, m.b))}${hcTag(t, m.b)}</td>${Array.from({ length: cols }, (_, k) => cell('b', k, i)).join('')}</tr></table>`; };
     return `<div class="ks-card">
       <div class="ks-top"><div class="ks-no">${esc(E.matchCode(m) || '—')}</div><div style="flex:1"><b>${esc(t.name)}</b><br><span>${esc(c.short || '')} · ${esc(E.stageLabel(t, m))}</span></div><img src="${K.qrDataURL(base + m.id, 120)}" alt=""></div>
       <div class="ks-vs">${m.a ? `<b>${esc(E.pname(t, m.a))}</b>${hcTag(t, m.a)}` : `<small>${esc(sideTxt(t, m, 'a'))}:</small> ______________`} <span>lwn</span> ${m.b ? `<b>${esc(E.pname(t, m.b))}</b>${hcTag(t, m.b)}` : `<small>${esc(sideTxt(t, m, 'b'))}:</small> ______________`}</div>
-      <div class="ks-meta">${m.session ? `Sesi: <b>${m.session}</b> &nbsp; Papan: <b>${esc(String(m.table || '').replace(/^Papan\s*/i, '') || '____')}</b> &nbsp; Masa: <b>${esc(E.sessionTime(t, m.session))}</b> <small>(anggaran)</small>` : 'Papan: ______ &nbsp; Masa: ________'}${LV.umpireOf(t, m, U) ? ` &nbsp; Pengadil: <b>${esc(E.pname(t, LV.umpireOf(t, m, U)))}</b>` : t.noUmp || m.stage !== 'group' ? '' : ' &nbsp; Pengadil: ____________'} &nbsp; Format: ${esc(f.label.replace(/ \(.*\)/, ''))}${h && h.n && !h.pending && !h.missing ? ` &nbsp; Handicap: <b>${esc(E.pname(t, h.to))}</b> mula ${h.n}-0` : ''}</div>
+      <div class="ks-meta">${m.session ? `Sesi: <b>${m.session}</b> &nbsp; Papan: <b>${esc(String(m.table || '').replace(/^Papan\s*/i, '') || '____')}</b> &nbsp; Masa: <b>${esc(E.sessionTime(t, m.session))}</b> <small>(anggaran)</small>` : 'Papan: ______ &nbsp; Masa: ________'}${LV.umpireOf(t, m, U) ? ` &nbsp; Pengadil: <b>${esc(E.pname(t, LV.umpireOf(t, m, U)))}</b>` : t.noUmp || m.stage !== 'group' ? '' : ' &nbsp; Pengadil: ____________'} &nbsp; Format: ${esc(f.label.replace(/ \(.*\)/, ''))}</div>
       <div class="ks-meta">🎯 ${esc(breakLine(t, m))}${h && h.n ? `<br>⚖️ ${esc(hcLine(t, E.pname(t, h.to), h.n))}` : ''}</div>
       ${m.rubbers.map((_, i) => `${team ? `<div class="ks-rub">${esc(E.rubberLabel(t, i))}</div>` : ''}${grid(i)}`).join('')}
-      <div class="ks-hint">Tanda ✓ dalam kotak pemenang setiap game.${m.stage === 'group' ? ' Pihak yang kalah: tulis <b>baki</b> (bilangan buah sendiri yang masih tinggal) dalam kotak Baki.' : ''}${f.full ? ' Kedua-dua game dimainkan (1-1 = seri).' : cols > 1 ? ` Berhenti bila satu pihak menang ${Math.ceil(cols / 2)} game.` : ''}</div>
+      <div class="ks-hint">${m.stage === 'group' ? 'Setiap game: pemenang tanda <b>✓</b>; pihak yang kalah tulis <b>baki</b> (bilangan buah sendiri yang masih tinggal) dalam kotaknya.' : 'Tanda ✓ dalam kotak pemenang setiap game.'}${f.full ? ' Kedua-dua game dimainkan (1-1 = seri).' : cols > 1 ? ` Berhenti bila satu pihak menang ${Math.ceil(cols / 2)} game.` : ''}</div>
       <div class="ks-foot"><span>Pemenang: ______________________</span><span>Tandatangan pengadil: ______________</span></div>
     </div>`;
   };
