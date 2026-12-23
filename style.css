@@ -1182,3 +1182,11 @@ body.tv .as-bar { display:none; }
   .ks-land .ks-ko td { height:11mm; font-size:14px; }
   .ks-land .ks-msheet.wide { page:auto; }
 }
+.ks-brk .ks-bk { overflow:auto; }
+.ks-brk .bk { color:#111; }
+@media print {
+  .ks-land .ks-brk .ks-bk { overflow:visible; }
+  .ks-land .ks-brk .bm { min-height:16mm; }
+  .ks-land .ks-brk .ln { font-size:13px; min-height:8mm; align-items:center; }
+}
+.ks-brk .ks-bk > .bracket { width:max-content; }

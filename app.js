@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.9';
+const VERSION = 'C1.23.0';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -2815,7 +2815,7 @@ let _kdSel = 'pending';
 function blankMatrices(t) {
   const c = clubOf(t), head = (title, sub) => `<div class="ks-mh"><div><b>${esc(t.name)}</b> · ${esc(c.short || '')}<br><span>${esc(sub || '')}</span></div><h3>${title}</h3></div>`;
   const G = t.rankRule === 'games' && !E.isMixer(t), seri = !G && E.fmtFor(t, 'group').full && t.tieRule !== 'next';
-  const xc = G ? ['Game M', 'Game K', '±Game', '±Baki', 'Kdd'] : ['M', ...(seri ? ['S'] : []), 'K', '±Game', 'Mata', 'Kdd'];
+  const xc = G ? ['Game M', 'Game K', '±Game', '±Baki', 'Kdd'] : ['M', ...(seri ? ['S'] : []), 'K', '±Game', '±Baki', 'Mata', 'Kdd'];
   const mat = (names, note) => { const n = names.length;
     return `<table class="ks-mat"><thead><tr><th class="l">${esc(UNIT(t))}</th>${names.map((_, i) => `<th>${i + 1}</th>`).join('')}${xc.map(h => `<th class="x">${h}</th>`).join('')}</tr></thead>
       <tbody>${names.map((nm, i) => `<tr><td class="l"><b>${i + 1}.</b> ${esc(nm)}</td>${names.map((_, j) => `<td class="${i === j ? 'd' : ''}"></td>`).join('')}${xc.map(() => '<td></td>').join('')}</tr>`).join('')}</tbody></table>
@@ -2826,14 +2826,16 @@ function blankMatrices(t) {
       ${mat(t.individuals.map(x => x.name), 'Tulis skor set (cth. <b>2-1</b>) di petak pemain baris apabila <b>berpasangan dengan</b> pemain lajur. Setiap pasangan bertemu sekali sahaja, jadi isi kedua-dua petak (baris & lajur) dengan skor yang sama. Menang 3 mata, kalah 0.')}</div>`);
   } else if (t.groups.length) {
     t.groups.forEach(g => out.push(`<div class="ks-msheet${g.members.length > 10 ? ' wide' : ''}">${head(t.format === 'rr' ? 'Matriks Liga' : `Matriks Kumpulan ${esc(g.name)}`, E.fmtFor(t, 'group').label)}
-      ${mat(g.members.map(id => E.pname(t, id)), `Tulis game dimenangi (cth. <b>2-1</b>${E.fmtFor(t, 'group').full ? ' / <b>1-1</b>' : ''}) dari sudut pemain baris menentang pemain lajur. Isi juga petak bertentangan (cth. <b>1-2</b>). ${G ? 'Tiada mata pertemuan: susun ikut beza game, kemudian baki.' : seri ? 'Menang 3 mata, seri 1, kalah 0; jika mata sama, rujuk peraturan.' : 'Menang 3 mata, kalah 0; jika mata sama, rujuk peraturan.'}`)}</div>`));
+      ${mat(g.members.map(id => E.pname(t, id)), `Tulis game dimenangi (cth. <b>2-1</b>${E.fmtFor(t, 'group').full ? ' / <b>1-1</b>' : ''}) dari sudut pemain baris menentang pemain lajur. Isi juga petak bertentangan (cth. <b>1-2</b>). Catat juga baki setiap game di penjuru petak (cth. <b>2-0 · b7</b>) untuk lajur ±Baki = jumlah baki ketika menang − jumlah baki ketika kalah. ${G ? 'Tiada mata pertemuan: susun ikut beza game, kemudian baki.' : seri ? 'Menang 3 mata, seri 1, kalah 0; jika mata sama, rujuk peraturan.' : 'Menang 3 mata, kalah 0; jika mata sama, rujuk peraturan.'}`)}</div>`));
   }
   const ko = t.matches.filter(m => m.stage !== 'group');
   if (ko.length) {
     const kk = m => m.bracket + ':' + m.round, R = t.rounds.ko || 0;
     const ord = m => (m.bracket === 'pool' ? 100 : 0) + (m.bracket === 'p3' ? R - 0.5 : m.round);
     const rounds = [...new Set(ko.slice().sort((x, y) => ord(x) - ord(y)).map(kk))];
-    out.push(`<div class="ks-msheet">${head('Carta kalah mati', E.fmtFor(t, 'ko').label)}
+    // carta (bracket) untuk ditulis tangan: kosong bagi slot yang belum diketahui, label Johan A / Pemenang G13
+    for (const b of ['ko', 'pool']) if (t.rounds[b]) out.push(`<div class="ks-msheet ks-brk">${head(b === 'ko' ? 'Bracket kalah mati' : 'Bracket pool kalah', E.fmtFor(t, 'ko').label)}<div class="ks-bk">${bracketHtml(t, b, true)}${b === 'ko' ? thirdBox(t, true) : ''}</div><p class="ks-note">Tulis nama pemenang di kotak pusingan seterusnya dan skor game di sebelah nama.</p></div>`);
+    out.push(`<div class="ks-msheet">${head('Senarai perlawanan kalah mati', E.fmtFor(t, 'ko').label)}
       ${rounds.map(k => { const ms = ko.filter(m => kk(m) === k).sort((x, y) => x.slot - y.slot); return `<h4>${esc(E.roundName(t, ms[0].bracket, ms[0].round))}</h4><table class="ks-ko">${ms.map(m => `<tr><td class="c">${esc(E.matchCode(m) || '')}</td><td>${m.a ? esc(E.pname(t, m.a)) : `<small>${esc(sideTxt(t, m, 'a'))}</small><br>____________________`}</td><td class="c">lwn</td><td>${m.b ? esc(E.pname(t, m.b)) : `<small>${esc(sideTxt(t, m, 'b'))}</small><br>____________________`}</td><td class="sc">Skor: ______</td><td>Pemenang: ______________</td></tr>`).join('')}</table>`; }).join('')}</div>`);
   }
   return out.join('');
@@ -2850,6 +2852,9 @@ async function viewKadSkor(t) {
       ${html ? `<style>@page { size: A4 portrait; margin: 10mm; }</style><div class="ks-land">${html}</div>` : '<p class="muted">Jana jadual dahulu.</p>'}`;
     // cetak "landskap" pada kertas potret: kandungan diputar 90° (telefon Android sering abaikan tetapan landskap)
     $app.querySelectorAll('.ks-land .ks-msheet').forEach(el => (el.innerHTML = `<div class="ks-rot">${el.innerHTML}</div>`));
+    // bracket bercetak: besarkan supaya memenuhi halaman landskap (≈ 950 × 600 px)
+    const fitBk = () => $app.querySelectorAll('.ks-bk').forEach(el => { el.style.zoom = 1; const kids = [...el.children], w = Math.max(...kids.map(k => k.scrollWidth)), h = kids.reduce((a, k) => a + k.offsetHeight, 0); if (w && h) el.style.zoom = String(Math.max(0.6, Math.min(2.2, 950 / w, 600 / h))); });
+    fitBk(); window.addEventListener('beforeprint', fitBk, { once: true });
     $app.querySelectorAll('[data-kd]').forEach(b => (b.onclick = () => { _kdSel = b.dataset.kd; viewKadSkor(t); }));
     document.getElementById('kdPrint').onclick = () => window.print();
     return;
