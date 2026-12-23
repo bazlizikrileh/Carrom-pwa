@@ -1190,3 +1190,5 @@ body.tv .as-bar { display:none; }
   .ks-land .ks-brk .ln { font-size:13px; min-height:8mm; align-items:center; }
 }
 .ks-brk .ks-bk > .bracket { width:max-content; }
+.hc-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:6px; background:rgba(127,140,160,.16); font:700 11px/1.5 var(--mono, monospace); color:inherit; opacity:.85; white-space:nowrap; vertical-align:middle; }
+.b3-nm .hc-tag, .q-sc .hc-tag { font-size:.7em; padding:0 .35em; margin-left:.35em; }

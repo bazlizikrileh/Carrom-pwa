@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.23.0';
+const VERSION = 'C1.23.1';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -198,6 +198,16 @@ const AV = ['#1f3a8a', '#7c2d5a', '#0f766e', '#6d28d9', '#b45309', '#15803d', '#
 const initials = n => n.split(/\s+|&/).map(w => (w.match(/\p{L}|\p{N}/u) || [''])[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 const avColor = n => AV[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AV.length];
 const av = n => `<span class="av" style="background:${avColor(n)}">${esc(initials(n) || '?')}</span>`;
+// Nilai HC peserta (handicap hidup sahaja): manual = angka HC; tahap KSAS = nilai tahap (regu = jumlah ahli)
+function hcOf(t, id) {
+  if (!id || id === 'BYE' || E.isMixer(t)) return null;
+  const p = E.pobj(t, id); if (!p) return null;
+  if (t.hcMode === 'manual' && t.handicap) return p.hc || 0;
+  if (E.HC_SCHEMES[t.hcMode] && t.handicap) return E.partVal(t, p);
+  return null;
+}
+const hcTag = (t, id) => { const v = hcOf(t, id); return v == null ? '' : `<span class="hc-tag">HC ${v}</span>`; };
+const hcTxt = (t, id) => { const v = hcOf(t, id); return v == null ? '' : ` (HC ${v})`; };
 function pn(t, id, cls = '', ph = '') {
   if (!id) return `<span class="pn ${cls}"><span class="nm muted">${ph ? esc(ph) : '…'}</span></span>`;
   if (id === 'BYE') return `<span class="pn ${cls}"><span class="nm muted">BYE</span></span>`;
@@ -205,9 +215,9 @@ function pn(t, id, cls = '', ph = '') {
   if (mem.length > 1) {
     const i = t.participants.indexOf(p), tag = E.isTeam(t) ? (n.match(/\d+/) || [i + 1])[0] : i + 1;
     const nm = E.isTeam(t) ? `<span class="nm">${esc(n)}</span>` : `<span class="nm nm2">${mem.map(x => `<span>${esc(x)}</span>`).join('')}</span>`;
-    return `<span class="pn ${cls}" data-pid="${id}"><span class="av av-n" style="background:${avColor(n)}" title="${esc(E.isTeam(t) ? n : 'Regu ' + (i + 1))}">${E.isTeam(t) ? esc((n[0] || '') + tag) : 'R' + tag}</span>${nm}</span>`;
+    return `<span class="pn ${cls}" data-pid="${id}"><span class="av av-n" style="background:${avColor(n)}" title="${esc(E.isTeam(t) ? n : 'Regu ' + (i + 1))}">${E.isTeam(t) ? esc((n[0] || '') + tag) : 'R' + tag}</span>${nm}${hcTag(t, id)}</span>`;
   }
-  return `<span class="pn ${cls}" data-pid="${id}">${av(n)}<span class="nm">${esc(n)}</span></span>`;
+  return `<span class="pn ${cls}" data-pid="${id}">${av(n)}<span class="nm">${esc(n)}</span>${hcTag(t, id)}</span>`;
 }
 
 // ---------- Penghala ----------
@@ -1082,9 +1092,9 @@ function sideName(t, id, src) {
   const p = E.pobj(t, id) || {}, mem = p.members || [], draw = E.usesDraw(t);
   if (mem.length > 1 && draw && !E.isMixer(t)) {
     const i = t.participants.indexOf(p) + 1, label = E.isTeam(t) ? p.name : `Regu ${i}`;
-    return `<span class="mc-n" data-pid="${id}"><b>${esc(label)}</b><small>${mem.map(esc).join(' · ')}</small></span>`;
+    return `<span class="mc-n" data-pid="${id}"><b>${esc(label)}${hcTag(t, id)}</b><small>${mem.map(esc).join(' · ')}</small></span>`;
   }
-  return `<span class="mc-n" data-pid="${id}"><b>${esc(E.pname(t, id))}</b>${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</span>`;
+  return `<span class="mc-n" data-pid="${id}"><b>${esc(E.pname(t, id))}${hcTag(t, id)}</b>${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</span>`;
 }
 function sideAv(t, id) {
   if (!id || id === 'BYE') return '<span class="av av-ph"></span>';
@@ -1158,7 +1168,7 @@ function pendingCard(t, sub) {
   const differs = m.status === 'done' && JSON.stringify(m.rubbers.map(x => x.sets)) !== JSON.stringify(sub.rubbers);
   return `<div class="pend">
     <div class="small muted">${esc(E.matchCode(m))} · ${esc(E.stageLabel(t, m))}${m.table ? ' · ' + esc(m.table.replace(/ \(.*\)/, '')) : ''} · dari <b>${esc(sub.by || 'tanpa nama')}</b> (${esc(sub.role)})</div>
-    <div style="margin-top:4px"><b>${esc(E.pname(t, m.a))}</b> lwn <b>${esc(E.pname(t, m.b))}</b></div>
+    <div style="margin-top:4px"><b>${esc(E.pname(t, m.a))}</b>${hcTag(t, m.a)} lwn <b>${esc(E.pname(t, m.b))}</b>${hcTag(t, m.b)}</div>
     <div class="chips" style="justify-content:flex-start">${sub.rubbers.flat().map(([x, y]) => `<span class="chip">${x}-${y}</span>`).join('')}</div>
     <div class="small" style="margin-top:4px">${res}${sub.note ? ' · ' + esc(sub.note) : ''}</div>
     ${stale ? '<div class="notice bad small" style="margin-top:6px">⚠️ Pemain perlawanan ini telah berubah sejak skor dihantar. Semak sebelum mengesahkan.</div>' : ''}
@@ -2731,7 +2741,7 @@ function myStrip(t) {
   const col = side ? ` · anda ${E.colourOf(st.m, side, 0) === 'w' ? '⚪ Putih (pukul dahulu)' : '⚫ Hitam'}` : '';
   $app.insertAdjacentHTML('afterbegin', `<a class="mystrip noprint" href="#/t/${t.id}/langsung" style="background:${bg};color:${fg}">${ic} ${tx} di Papan ${st.table}${col} <span>· lihat tab Langsung ›</span></a>`);
 }
-const vsTxt = (t, m) => `<b>${esc(E.pname(t, m.a))}</b> <small>lwn</small> <b>${esc(E.pname(t, m.b))}</b>`;
+const vsTxt = (t, m) => `<b>${esc(E.pname(t, m.a))}</b>${hcTag(t, m.a)} <small>lwn</small> <b>${esc(E.pname(t, m.b))}</b>${hcTag(t, m.b)}`;
 
 // ---------- Penaja (pilihan) & lampiran ----------
 const sponsorsOf = t => (t.sponsorOn && (t.sponsors || []).length ? t.sponsors : []);
@@ -3004,14 +3014,14 @@ function boardRow(t, m, x, q) {
   const side = (sd, k) => {
     const id = k ? m.b : m.a, col = E.colourOf(m, sd, gk), brk = E.whiteSide(m, gk) === sd;
     const tag = fin ? (r.winner === id ? '🏆 <b>MENANG</b>' : '&nbsp;') : `${CDOT[col]} ${col === 'w' ? 'Putih' : 'Hitam'}${brk ? '<br><b>pukul dahulu</b>' : ''}`;
-    return `<div class="b3-s ${sd}"><span class="b3-nm">${esc(E.pname(t, id))}</span><span class="b3-pt">${big[k]}</span>${gwTxt(k)}<span class="b3-tag">${tag}</span></div>`;
+    return `<div class="b3-s ${sd}"><span class="b3-nm">${esc(E.pname(t, id))}${hcTag(t, id)}</span><span class="b3-pt">${big[k]}</span>${gwTxt(k)}<span class="b3-tag">${tag}</span></div>`;
   };
   const coin = sd => `<i class="b3-coin ${E.colourOf(m, sd, gk)} ${sd}"></i>`;
   const brd = (cn) => `<div class="b3-b"><i class="pk p1"></i><i class="pk p2"></i><i class="pk p3"></i><i class="pk p4"></i><div class="b3-p"><i class="bl l"></i><i class="bl r"></i><i class="bl t"></i><i class="bl b"></i><i class="b3-c"></i>${cn}</div></div>`;
   if (q) {
     const ca = E.colourOf(m, 'a', gk), cb = E.colourOf(m, 'b', gk), wa = E.whiteSide(m, gk);
     const nm = (n, c, pos, brk) => `<div class="q-n ${pos}"><span><i class="q-coin ${c}"></i>${esc(n)}</span>${brk && !fin ? '<small>pukul dahulu</small>' : ''}</div>`;
-    const sc = (k, c) => `<div class="q-sc ${k ? 'b' : 'a'}${fin && r.winner === (k ? m.b : m.a) ? ' win' : ''}"><i class="q-coin ${c}"></i><span>${esc(E.pname(t, k ? m.b : m.a))}${fin && r.winner === (k ? m.b : m.a) ? ' 🏆' : ''}${coins ? `<br><small class="b3-gw">buah tinggal · menang <b>${gw[k]}</b></small>` : ''}</span><b>${big[k]}</b></div>`;
+    const sc = (k, c) => `<div class="q-sc ${k ? 'b' : 'a'}${fin && r.winner === (k ? m.b : m.a) ? ' win' : ''}"><i class="q-coin ${c}"></i><span>${esc(E.pname(t, k ? m.b : m.a))}${hcTag(t, k ? m.b : m.a)}${fin && r.winner === (k ? m.b : m.a) ? ' 🏆' : ''}${coins ? `<br><small class="b3-gw">buah tinggal · menang <b>${gw[k]}</b></small>` : ''}</span><b>${big[k]}</b></div>`;
     const cn = fin ? '' : `<i class="b3-coin ${ca} qa"></i><i class="b3-coin ${cb} qb"></i>`;
     const SR = seatRing(t, m);
     if (SR) {   // susunan duduk: nombor giliran game semasa + siapa pukul dahulu
@@ -3482,7 +3492,7 @@ function scheduleMessage(t) {
     if (m.stage !== 'group' && !ko) { ko = true; L.push('', '⚔️ *KALAH MATI*'); }
     if (m.session !== ss) { ss = m.session; L.push(`\n🕘 *Sesi ${ss}*`); }
     const ul = umpLine(t, m, U), lbl = m.stage === 'group' ? (t.groups.length > 1 ? `Kump ${m.group}` : '') : E.stageLabel(t, m);
-    L.push(`${E.matchCode(m) || ''} · ${tableTxt(t, m)}${lbl ? ' · ' + lbl : ''}\n   ${sideTxt(t, m, 'a')} lwn ${sideTxt(t, m, 'b')}${m.status === 'done' ? ' ✅' : ''}${ul ? `\n   _${ul}_` : ''}`);
+    L.push(`${E.matchCode(m) || ''} · ${tableTxt(t, m)}${lbl ? ' · ' + lbl : ''}\n   ${sideTxt(t, m, 'a')}${hcTxt(t, m.a)} lwn ${sideTxt(t, m, 'b')}${hcTxt(t, m.b)}${m.status === 'done' ? ' ✅' : ''}${ul ? `\n   _${ul}_` : ''}`);
   }
   L.push('', '📌 Papan ialah anggaran. Ikut tab 🟢 Langsung untuk papan sebenar.', `🔗 ${appUrl(`t/${t.id}/langsung`)}`);
   return L.join('\n').replace(/\n{3,}/g, '\n\n');
@@ -3535,7 +3545,7 @@ async function scheduleImage(t) {
       c.fillStyle = '#e8edf7'; rr(52, y + 12, 78, 40, 10); c.fill();
       c.fillStyle = '#1d4ed8'; c.textAlign = 'center'; c.font = `800 22px ${F}`; c.fillText(E.matchCode(m) || '', 91, y + 40); c.textAlign = 'left';
       c.fillStyle = '#1b2236'; c.font = `700 27px ${F}`;
-      const vs = `${sideTxt(t, m, 'a')}  lwn  ${sideTxt(t, m, 'b')}`;
+      const vs = `${sideTxt(t, m, 'a')}${hcTxt(t, m.a)}  lwn  ${sideTxt(t, m, 'b')}${hcTxt(t, m.b)}`;
       c.fillText(fit(vs, 560), 150, y + 41);
       c.fillStyle = '#0f1d3a'; c.font = `800 22px ${F}`; c.textAlign = 'right'; c.fillText(tableTxt(t, m), W - 52, y + 40); c.textAlign = 'left';
       c.fillStyle = '#7a8193'; c.font = `500 19px ${F}`;
@@ -3599,7 +3609,9 @@ async function drawResultImage(t) {
         const tag = E.isTeam(t) || E.usesDraw(t) ? ((p.name.match(/\d+/) || [i + 1])[0]) : String(i + 1);
         c.fillStyle = avColor(p.name); rr(x + 20, ry + 10, 48, 48, 12); c.fill();
         c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `800 ${tag.length > 2 ? 18 : 21}px ${F}`; c.fillText(tag, x + 44, ry + 42); c.textAlign = 'left';
-        c.fillStyle = '#1b2236'; c.font = `800 24px ${F}`; c.fillText(fit(p.name, cw - 110), x + 82, team ? ry + 32 : ry + 42);
+        const hv = hcOf(t, id), hw = hv == null ? 0 : 76;
+        if (hv != null) { c.fillStyle = '#eef1f6'; rr(x + cw - 20 - 68, ry + 18, 68, 32, 8); c.fill(); c.fillStyle = '#1b2236'; c.textAlign = 'center'; c.font = `800 19px JetBrains Mono, monospace`; c.fillText('HC ' + hv, x + cw - 20 - 34, ry + 41); c.textAlign = 'left'; }
+        c.fillStyle = '#1b2236'; c.font = `800 24px ${F}`; c.fillText(fit(p.name, cw - 110 - hw), x + 82, team ? ry + 32 : ry + 42);
         if (team && (p.members || []).length) { c.fillStyle = '#5b6375'; c.font = `500 19px ${F}`; c.fillText(fit(p.members.join(' · '), cw - 110), x + 82, ry + 60); }
       });
     });
@@ -3644,7 +3656,7 @@ function viewJadual(t) {
       const restRow = E.isMixer(t) && m.session && (!rows[ri + 1] || rows[ri + 1].session !== m.session) ? (() => { const rs = LV.mixRestOf(t, m.session, U); return `<tr class="jd-rest"><td colspan="9">${rs.length ? `💤 Rehat sesi ${m.session}: ${rs.map(id => esc(E.pname(t, id))).join(', ')}` : ''} <button class="pill-btn light small noprint" data-mxs="${m.session}">▶ Undian sesi ${m.session}</button></td></tr>`; })() : '';
       return restRow ? rowHtml() + restRow : rowHtml();
       function rowHtml() { return `<tr class="${m.lt && m.status !== 'done' ? 'onlive' : ''}" data-go="${m.a && m.b ? m.id : ''}"><td>${esc(E.matchCode(m) || '')}</td><td>${m.session || '-'}</td><td>${m.session ? esc(E.sessionTime(t, m.session)) : '-'}</td><td>${tno(m) || '-'}${m.lt && m.status !== 'done' ? ' 🟢' : ''}</td>
-        <td class="l">${m.a ? esc(E.pname(t, m.a)) : `<i class="muted">${esc(E.placeholderLabel(E.waitSrc(t, m, 'a')) || 'Menunggu')}</i>`} <small class="muted">lwn</small> ${m.b ? esc(E.pname(t, m.b)) : `<i class="muted">${esc(E.placeholderLabel(E.waitSrc(t, m, 'b')) || 'Menunggu')}</i>`}</td>
+        <td class="l">${m.a ? esc(E.pname(t, m.a)) + hcTag(t, m.a) : `<i class="muted">${esc(E.placeholderLabel(E.waitSrc(t, m, 'a')) || 'Menunggu')}</i>`} <small class="muted">lwn</small> ${m.b ? esc(E.pname(t, m.b)) + hcTag(t, m.b) : `<i class="muted">${esc(E.placeholderLabel(E.waitSrc(t, m, 'b')) || 'Menunggu')}</i>`}</td>
         <td class="l">${u ? esc(E.pname(t, u)) : '-'}</td>${t.handicap && !E.isTeam(t) ? `<td>${h && h.n ? esc(E.pname(t, h.to)).split(' ')[0] + ' +' + h.n : '-'}</td>` : ''}
         <td>${m.status === 'done' ? E.tieScore(t, r).join('-') + ' ✅' : '-'}</td></tr>`; } }).join('')}
     </tbody></table></div>
