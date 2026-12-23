@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.0';
+const VERSION = 'C1.21.1';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -1300,7 +1300,7 @@ function viewMatch(t, mid) {
     const W = o.wf === 'a' ? Am : Bm, O = o.wf === 'a' ? Bm : Am, wi = o.wf === 'a' ? o.a : o.b, oi = o.wf === 'a' ? o.b : o.a;
     const games = Array.from({ length: f0.bo }, (_, k) => SR ? SR.order[k % 4] : E.pname(t, E.whiteSide(effM(t, m), k) === 'a' ? m.a : m.b));
     return `<details class="card soft seat-card" ${(src[0] || []).some(g => g && g[0] !== '') ? '' : 'open'}><summary>🎯 Siapa mula: <b>${esc(games[0])}</b> <span class="muted small">(⚪ Putih)</span></summary>
-      <div class="srv-row"><span>Regu pukul dahulu (⚪ Putih)</span>${b(esc(A.name), o.wf === 'a', 'data-wf="a"')}${b(esc(B.name), o.wf === 'b', 'data-wf="b"')}</div>
+      <div class="srv-row"><span>${t.entryMode === 'single' ? 'Pemain' : 'Regu'} pukul dahulu (⚪ Putih)</span>${b(esc(A.name), o.wf === 'a', 'data-wf="a"')}${b(esc(B.name), o.wf === 'b', 'data-wf="b"')}</div>
       ${SR ? `<div class="srv-row"><span>Pemain mula</span>${W.map((n, i) => b(esc(n), wi === i, `data-st="${o.wf}|${i}"`)).join('')}</div>
       <div class="srv-row"><span>Seterusnya (di sebelah kanannya)</span>${O.map((n, i) => b(esc(n), oi === i, `data-st="${o.wf === 'a' ? 'b' : 'a'}|${i}"`)).join('')}</div>
       <div class="seat-prev">${boardHtml(t, m, null, 'seatb')}</div>
@@ -1885,7 +1885,7 @@ function rulesOf(t) {
   const HS = E.HC_SCHEMES[t.hcMode];
   if (t.drawLv && (t.entryMode === 'double_draw' || E.isTeam(t))) rules.push(`Undian ${E.isTeam(t) ? E.teamWord(t).toLowerCase() : 'regu'} diimbangkan ikut tahap: pemain disusun ikut tahap dan dibahagi kepada pot; pot kuat diundi dahulu, kemudian setiap pot seterusnya diberi kepada ${E.isTeam(t) ? E.teamWord(t).toLowerCase() : 'regu'} yang jumlah tahapnya paling rendah (cth. Naga + Helang, Singa + Rimau).`);
   if (t.hcMode === 'manual') rules.push(hcTypeOf(t) === 'buah' ? 'Handicap: angka dalam kurungan (0–10) ialah nilai handicap peserta. Pihak dengan angka lebih rendah menerima kelebihan sebanyak beza angka kedua-dua pihak (maks. 9): bilangan buahnya sendiri yang dikeluarkan dari papan sebelum setiap game bermula.' : 'Handicap: angka dalam kurungan (0–10) ialah nilai handicap peserta. Kelebihan diberi kepada pihak dengan angka lebih rendah mengikut peraturan penganjur.');
-  else if (t.hcMode === 'carrom') { const L = E.schemeOf(t) || HS; rules.push(`Handicap ikut tahap KSAS. Nilai: ${L.levels.map(l => `${l[1]} ${l[2]}`).join(', ')}. Regu: nilai dua ahli dijumlahkan. Pihak bernilai rendah menerima kelebihan sebanyak beza nilai (maks. 9)${hcTypeOf(t) === 'buah' ? ': bilangan buahnya sendiri dikeluarkan dari papan sebelum setiap game bermula' : ''}.`); }
+  else if (t.hcMode === 'carrom') { const L = E.schemeOf(t) || HS; rules.push(`Handicap ikut tahap KSAS. Nilai: ${L.levels.map(l => `${l[1]} ${l[2]}`).join(', ')}.${t.entryMode === 'single' ? '' : ' Regu: nilai dua ahli dijumlahkan.'} Pihak bernilai rendah menerima kelebihan sebanyak beza nilai (maks. 9)${hcTypeOf(t) === 'buah' ? ': bilangan buahnya sendiri dikeluarkan dari papan sebelum setiap game bermula' : ''}.`); }
   else if (HS) rules.push(`Handicap ${HS.name} (mata mula setiap game). Nilai single: ${HS.levels.map(l => `${l[1]} ${l[2]}`).join(', ')}. Single: pihak bernilai rendah mula dengan beza nilai (cth. ${HS.levels[HS.levels.length - 1][1]} lwn ${HS.levels[0][1]}: mula ${HS.levels[0][2] - HS.levels[HS.levels.length - 1][2]}-0). Nilai double: ${HS.levels.map(l => `${l[1]} ${l[3]}`).join(', ')}. Double: nilai dua ahli dijumlahkan, beza maksimum ${HS.capD} mata.`);
   rules.push('Jika kaedah di atas gagal, penganjur berhak menggunakan kaedah yang difikirkan perlu dan munasabah. Keputusan penganjur adalah muktamad.');
   return rules;
@@ -1902,7 +1902,7 @@ function guideHtml(t) {
         <div><span class="pg-dot" style="background:#f4b400"></span><span><b>Bersedia</b>: anda seterusnya selepas perlawanan semasa</span></div>
         <div><span class="pg-dot" style="background:#94a3b8"></span><span><b>Menunggu / rehat</b>: dipaparkan berapa perlawanan lagi</span></div></div>`)}
     ${sec('🔔', 'Hidupkan notifikasi', '<p>Tekan 🔔 selepas pilih nama. Telefon akan berbunyi bila anda perlu bermain atau menjadi pengadil, beserta nombor papan.</p>')}
-    ${sec('📝', t.noUmp ? 'Isi keputusan (pemain)' : 'Jika anda pengadil', `<p class="muted small" style="margin:0 0 4px">${t.noUmp ? 'Tiada pengadil: salah seorang pemain di papan mengisi keputusan.' : 'Pengadil: ' + reporter + '.'}</p>${steps(['Tab 🟢 Langsung → tekan <b>📝 Isi keputusan</b> pada papan anda (atau imbas QR papan). Selepas setiap game, tekan nama regu yang menang', 'Masukkan nama anda dan <b>PIN acara</b> dari penganjur (sekali sahaja)',
+    ${sec('📝', t.noUmp ? 'Isi keputusan (pemain)' : 'Jika anda pengadil', `<p class="muted small" style="margin:0 0 4px">${t.noUmp ? 'Tiada pengadil: salah seorang pemain di papan mengisi keputusan.' : 'Pengadil: ' + reporter + '.'}</p>${steps(['Tab 🟢 Langsung → tekan <b>📝 Isi keputusan</b> pada papan anda (atau imbas QR papan). Selepas setiap game, tekan nama pemenang game', 'Masukkan nama anda dan <b>PIN acara</b> dari penganjur (sekali sahaja)',
       ...(team && t.handicap ? ['Pilih pemain bagi setiap perlawanan <b>sebelum</b> mula, supaya handicap dikira'] : []),
       'Semak warna buah setiap pihak (⚪ Putih/Coklat, ⚫ Hitam) yang dipapar pada perlawanan', 'Selepas tamat, tekan nama pemenang setiap game → <b>📤 Hantar keputusan</b>'])}`)}
     ${sec('📝', 'Isi dari tab Keputusan', steps(['Tab 📝 <b>Keputusan</b> → ketik perlawanan bertanda 🟢', 'Tekan nama pemenang setiap game (disimpan sebagai draf di telefon)', 'Masukkan <b>PIN acara</b> → tekan <b>📤 Hantar keputusan</b>']))}
@@ -1967,7 +1967,7 @@ function pinMessage(t, pin) {
     '👤 *1. Kenal pasti diri anda*', 'Buka tab 🟢 *Langsung* → tekan *👤 Saya* → pilih nama anda. Telefon akan ingat pilihan ini (jika anda mendaftar melalui portal, nama dikesan sendiri).',
     'Status anda akan dipaparkan di atas skrin:', '🔴 *Bermain sekarang*: terus ke papan yang dinyatakan', ...(t.noUmp ? [] : ['🟣 *Pengadil*: pergi ke papan itu dan isi keputusan']), '🟡 *Bersedia*: anda seterusnya selepas perlawanan semasa', '⏳ *Menunggu / rehat*: dipaparkan berapa perlawanan lagi', '',
     '🔔 *2. Hidupkan notifikasi*', 'Tekan 🔔 selepas pilih nama. Telefon akan berbunyi bila anda perlu bermain atau menjadi pengadil, beserta nombor papan.', '',
-    t.noUmp ? '📝 *3. Isi keputusan (pemain)*' : '📝 *3. Jika anda pengadil*', '• Tab Langsung → tekan *📝 Isi keputusan* pada papan anda (atau imbas QR papan)', '• Selepas setiap game, tekan nama regu yang menang', `• Masukkan nama anda dan *PIN acara: ${pin}*`,
+    t.noUmp ? '📝 *3. Isi keputusan (pemain)*' : '📝 *3. Jika anda pengadil*', '• Tab Langsung → tekan *📝 Isi keputusan* pada papan anda (atau imbas QR papan)', '• Selepas setiap game, tekan nama pemenang game', `• Masukkan nama anda dan *PIN acara: ${pin}*`,
     ...(team && t.handicap ? ['• Pilih pemain bagi setiap perlawanan *sebelum* mula (supaya handicap dikira)'] : []),
     '• Tekan *📤 Hantar keputusan*. Penganjur akan sahkan.', '',
     '📌 Papan tidak tetap. Jika papan lain kosong lebih awal, perlawanan anda mungkin dipindah. Sentiasa semak tab Langsung.',
@@ -2421,7 +2421,7 @@ const GUIDE = {
   langsung: {
     penonton: ['Tab 🟢 Langsung menunjukkan perlawanan di setiap papan dan warna buah (⚪ Putih/Coklat, ⚫ Hitam).', 'Keputusan dikemas kini selepas disahkan penganjur.', '<b>📺 Mod TV</b> untuk skrin besar di dewan.'],
     peserta: ['Pilih nama anda di <b>👤 Saya</b>, kemudian tekan 🔔.', 'Notifikasi: 🟡 sila bersedia · 🔴 bermain sekarang · 🟣 anda pengadil, beserta nombor papan.', 'Papan tidak tetap: perlawanan diberi ke papan yang kosong dahulu.'],
-    pengadil: ['Tekan <b>📝 Isi keputusan</b> pada papan anda (tab Langsung) atau imbas QR papan.', 'Selepas setiap game, tekan nama regu yang menang. Baki boleh dicatat jika mahu (➕ Catat baki).', 'Masukkan <b>PIN acara</b> sekali sahaja.', 'Tekan nama pemenang setiap game, kemudian <b>📤 Hantar keputusan</b>.', BEZA],
+    pengadil: ['Tekan <b>📝 Isi keputusan</b> pada papan anda (tab Langsung) atau imbas QR papan.', 'Selepas setiap game, tekan nama pemenang game. Baki boleh dicatat jika mahu (➕ Catat baki).', 'Masukkan <b>PIN acara</b> sekali sahaja.', 'Tekan nama pemenang setiap game, kemudian <b>📤 Hantar keputusan</b>.', BEZA],
     pengesah: ['Sama seperti pengadil, tetapi keputusan yang anda simpan terus rasmi (<b>Simpan keputusan</b>).', BEZA],
     penganjur: ['<b>▶️ Agih papan kosong</b> untuk memulakan; papan seterusnya diagih sendiri bila skor disimpan.', '<b>⏸️</b> tangguh perlawanan (contoh pemain belum sampai).', '🎯 nama penjaga dan <b>🔓 Lepaskan</b> pada setiap papan.', 'Tetapan papan di bahagian bawah; <b>📺 Mod TV</b> untuk skrin besar.', BEZA],
   },
