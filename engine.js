@@ -78,6 +78,7 @@ export function migrate(t) {
   if (!SET_FORMATS[t.groupFormat]) t.groupFormat = '1'; if (!SET_FORMATS[t.koFormat] || SET_FORMATS[t.koFormat].full) t.koFormat = SET_FORMATS[t.groupFormat].full ? '1' : t.groupFormat;
   t.sport ||= 'carrom';
   t.rounds ||= {}; t.individuals ||= []; t.groups ||= []; t.matches ||= [];
+  fixHcNames(t);
   t.pool ||= '0'; t.poolMode ||= 'M'; t.koMode ||= (t.mirror === false ? 'U' : 'M');
   t.bestThirds ??= 0; t.qualifyPerGroup ||= 2;
   t.venue = 'X';
@@ -1079,6 +1080,21 @@ export function parseLevel(t, txt) {
   return S.levels.some(l => l[0] === c) ? c : '';
 }
 // Mod tahap (KSAS): nombor HC ditukar ke tahap yang sama nilai (cth. 3 → Naga, 0 → Helang)
+// Nama yang tersimpan dengan HC di hujung ("RyNa -2", "AJ-3") — dari versi lama — dipisahkan:
+// nama dibersihkan, HC masuk ke tahap (mod KSAS) atau lajur HC (manual)
+function fixHcNames(t) {
+  if (!t.handicap && !HC_SCHEMES[t.hcMode]) return;
+  const fix = x => {
+    const d = String(x.name || '').match(/^(.*[A-Za-z].*?)\s*[-–−]\s*(\d{1,2})\s*$/); if (!d) return null;
+    const e = hcToLv(t, { name: d[1].trim(), hc: Math.min(HC_MAX, Number(d[2])), hcSet: true, lv: '' });
+    if (e.lv && !levelOf(t, e.name)) t.levels[lvKey(e.name)] = e.lv;
+    if (t.levels && t.levels[lvKey(x.name)]) delete t.levels[lvKey(x.name)];
+    return e;
+  };
+  t.levels ||= {};
+  for (const p of t.participants || []) { if (p.name.includes(' & ')) continue; const e = fix(p); if (e) { p.name = e.name; p.members = [e.name]; if (t.hcMode === 'manual' && !p.hc) p.hc = e.hc; } }
+  for (const x of t.individuals || []) { const e = fix(x); if (e) x.name = e.name; }
+}
 function hcToLv(t, e) {
   const S = e.hcSet && !e.lv && schemeOf(t);
   if (S) { const L = S.levels.find(l => Number(l[2]) === e.hc); if (L) e.lv = L[0]; }
