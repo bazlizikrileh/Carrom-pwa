@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.23.4';
+const VERSION = 'C1.23.5';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -2897,7 +2897,7 @@ async function viewKadSkor(t) {
     <p class="muted small">Satu kad untuk setiap perlawanan: warna buah, siapa pukul dahulu, handicap dan kotak tanda pemenang. Berguna jika internet atau telefon bermasalah. Imbas kod QR pada kad untuk memasukkan keputusan kemudian.</p>
     <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
       <button class="pill-btn orange small" id="kdPrint"><span class="dot"></span>Cetak (${ms.length} kad)</button></div></div>
-    <div class="ks-sheet">${ms.map(card).join('') || '<p class="muted">Tiada perlawanan.</p>'}</div>`;
+    ${ms.length ? (() => { const C = ms.map(card), pg = []; for (let i = 0; i < C.length; i += 4) pg.push(`<div class="ks-sheet ks-pg">${C.slice(i, i + 4).join('')}</div>`); return pg.join(''); })() : '<p class="muted">Tiada perlawanan.</p>'}`;
   $app.querySelectorAll('[data-kd]').forEach(b => (b.onclick = () => { _kdSel = b.dataset.kd; viewKadSkor(t); }));
   document.getElementById('kdPrint').onclick = () => window.print();
 }
