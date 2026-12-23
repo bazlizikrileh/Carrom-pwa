@@ -79,6 +79,8 @@ export function migrate(t) {
   t.sport ||= 'carrom';
   t.rounds ||= {}; t.individuals ||= []; t.groups ||= []; t.matches ||= [];
   fixHcNames(t);
+  // nama individu sebelum undian: buang emoji yang tersalin dari WhatsApp
+  if (Array.isArray(t.individuals) && !(t.participants || []).length) t.individuals.forEach(x => { if (x && typeof x.name === 'string') { const c = cleanLine(x.name); if (c) x.name = c; } });
   t.pool ||= '0'; t.poolMode ||= 'M'; t.koMode ||= (t.mirror === false ? 'U' : 'M');
   t.bestThirds ??= 0; t.qualifyPerGroup ||= 2;
   t.venue = 'X';
@@ -117,7 +119,9 @@ export const cleanLine = line => String(line || '').trim()
   .replace(/^(?:[-•*·▪●◦]\s*)+/, '')
   .replace(/^(?:no\.?\s*)?#?\d{1,3}\s*(?:[.)\]:\-–—]+\s*|\s+(?=\D))/i, '')
   .replace(/^(?:[-•*·▪●◦]\s*)+/, '')
-  .replace(/\s*(?:✅|☑️?|✔️?|✓)+\s*$/u, '').trim();
+  .replace(/\s*(?:✅|☑️?|✔️?|✓)+\s*$/u, '')
+  // emoji yang ikut tersalin dari WhatsApp (cth. 👏🏻): buang
+  .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F\u20E3]/gu, '').replace(/\s{2,}/g, ' ').trim();
 // Baris yang hanya mengandungi nilai HC ("-3", "(3)", "HC -3") disambung ke nama di baris sebelumnya
 const HC_ONLY = /^\s*(?:hc\s*)?(?:[-–−]\s*\d{1,2}|\(\s*[-–−]?\s*\d{1,2}\s*\))\s*$/i;
 export function joinHcLines(lines) {

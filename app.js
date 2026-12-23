@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.2';
+const VERSION = 'C1.22.3';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -195,7 +195,7 @@ function resizeLogo(file) {
 
 // ---------- Avatar & nama ----------
 const AV = ['#1f3a8a', '#7c2d5a', '#0f766e', '#6d28d9', '#b45309', '#15803d', '#9f1239', '#1d4ed8', '#4d7c0f', '#7e22ce'];
-const initials = n => n.split(/\s+|&/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const initials = n => n.split(/\s+|&/).map(w => (w.match(/\p{L}|\p{N}/u) || [''])[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 const avColor = n => AV[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AV.length];
 const av = n => `<span class="av" style="background:${avColor(n)}">${esc(initials(n) || '?')}</span>`;
 function pn(t, id, cls = '', ph = '') {
@@ -838,7 +838,8 @@ function viewSetupCore(t, part = 'tetapan') {
        ${t.matches.length ? `<button type="button" class="pill-btn small" id="playMx"><span class="dot"></span>▶ Tonton undian</button>` : ''}
        <p class="muted small">${t.individuals.length >= 4 ? mixPlanText(t) + ' Regu diundi bila jadual dijana di ⚙️ Tetapan.' : 'Perlu sekurang-kurangnya 4 pemain.'}</p>` : '<p class="muted">Tambah senarai pemain di bawah.</p>'}`
     : draw
-    ? `<h3>${unit} (${t.participants.length})</h3>${plist || `<p class="muted">Belum diundi. ${t.individuals.length ? `${t.individuals.length} individu sedia. Tekan <b>Undi ${unit.toLowerCase()}</b> di bawah.` : 'Tambah senarai individu di bawah.'}</p>`}
+    ? `<h3>${unit} (${t.participants.length})</h3>${plist || `<p class="muted">Belum diundi. ${t.individuals.length ? `${t.individuals.length} individu sedia${t.individuals.length % (E.isTeam(t) ? Number(t.teamSize) || 3 : 2) ? ` <b style="color:#b3261e">(perlu gandaan ${E.isTeam(t) ? Number(t.teamSize) || 3 : 2})</b>` : ''}. Tekan <b>Undi ${unit.toLowerCase()}</b> di bawah.` : 'Tambah senarai individu di bawah.'}</p>
+       ${t.individuals.length ? `<div class="mlist">${t.individuals.map((x, i) => `<div class="list-item"><span class="row" style="flex-wrap:nowrap"><span class="muted small" style="width:22px">${i + 1}.</span>${pn(t, x.id)}</span><span class="muted small">${esc([x.unit, E.lvScheme(t) && E.levelInfo(t, E.levelOf(t, x.name)) ? E.levelInfo(t, E.levelOf(t, x.name))[1] : x.lv].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>` : ''}`}
        ${t.participants.length && !E.isMixer(t) ? `<button type="button" class="pill-btn small" id="playU"><span class="dot"></span>▶ Tonton undian</button> <button type="button" class="pill-btn small orange" data-dimg="1"><span class="dot"></span>🖼️ Gambar undian</button>` : ''}`
     : `<h3>${unit} (${t.participants.length})</h3>${plist || '<p class="muted">Belum ada peserta. Tambah di bawah.</p>'}`;
   const P = part === 'pemain';
