@@ -117,28 +117,38 @@ export const cleanLine = line => String(line || '').trim()
   .replace(/^(?:no\.?\s*)?#?\d{1,3}\s*(?:[.)\]:\-–—]+\s*|\s+(?=\D))/i, '')
   .replace(/^(?:[-•*·▪●◦]\s*)+/, '')
   .replace(/\s*(?:✅|☑️?|✔️?|✓)+\s*$/u, '').trim();
+// Baris yang hanya mengandungi nilai HC ("-3", "(3)", "HC -3") disambung ke nama di baris sebelumnya
+const HC_ONLY = /^\s*(?:hc\s*)?(?:[-–−]\s*\d{1,2}|\(\s*[-–−]?\s*\d{1,2}\s*\))\s*$/i;
+export function joinHcLines(lines) {
+  const out = [];
+  for (const raw of lines) { const l = String(raw || '').trim(); if (!l) continue; if (HC_ONLY.test(l) && out.length) out[out.length - 1] += ' ' + l; else out.push(l); }
+  return out;
+}
 export function parseEntry(line) {
-  let s = cleanLine(line), hc = 0, lv = '';
-  const m = s.match(/\((\d+)\)\s*$/);
-  if (m) { hc = Math.min(HC_MAX, Number(m[1])); s = s.replace(/\s*\(\d+\)\s*$/, ''); }
+  let s = cleanLine(line), hc = 0, lv = '', hcSet = false;
+  const m = s.match(/\(\s*[-–−]?\s*(\d+)\s*\)\s*$/);
+  if (m) { hc = Math.min(HC_MAX, Number(m[1])); hcSet = true; s = s.replace(/\s*\(\s*[-–−]?\s*\d+\s*\)\s*$/, ''); }
+  // "Nama -2", "AJ-3", "Nama HC -2": nilai HC di hujung (tanda tolak diabaikan)
+  const d = !hcSet && s.match(/^(.*\S)\s*(?:hc\s*)?[-–−]\s*(\d{1,2})\s*$/i);
+  if (d && /[A-Za-z]/.test(d[1])) { hc = Math.min(HC_MAX, Number(d[2])); hcSet = true; s = d[1].replace(/\s*hc\s*$/i, ''); }
   const L = s.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
   if (L) { lv = L[1].trim(); s = s.replace(/\s*\([^()]*\)\s*$/, ''); }
   const k = s.indexOf(',');
   const name = (k >= 0 ? s.slice(0, k) : s).trim().replace(/\s*(\/|&)\s*/g, ' & ');
   const unit = k >= 0 ? s.slice(k + 1).trim() : '';
-  return { name, unit, hc, lv };
+  return { name, unit, hc, lv, hcSet };
 }
 
 export function setParticipantsFromLines(t, lines) {
   const old = Object.fromEntries(t.participants.map(p => [p.name, p.id]));
-  const es = lines.map(s => s.trim()).filter(Boolean).map(parseEntry).filter(e => e.name);
+  const es = joinHcLines(lines).map(parseEntry).filter(e => e.name).map(e => hcToLv(t, e));
   t.participants = es.map(e => ({ id: old[e.name] || uid(), name: e.name, unit: e.unit, hc: e.hc, members: e.name.split(' & ') }));
   es.forEach(e => takeLevel(t, e));
 }
 export const setParticipants = setParticipantsFromLines;
 
 export function setIndividualsFromLines(t, lines) {
-  const es = lines.map(s => s.trim()).filter(Boolean).map(parseEntry).filter(e => e.name);
+  const es = joinHcLines(lines).map(parseEntry).filter(e => e.name).map(e => hcToLv(t, e));
   const old = Object.fromEntries((t.individuals || []).map(x => [x.name, x.id]));
   t.individuals = es.map(e => ({ id: old[e.name] || uid(), name: e.name, unit: e.unit, ...(e.lv ? { lv: e.lv } : {}) }));
   es.forEach(e => takeLevel(t, e));
@@ -1067,6 +1077,12 @@ export function parseLevel(t, txt) {
   if (!c) return S.levels.some(l => l[0] === txt) ? txt : '';
   if (lvScheme(t) === 'kroni' && w && c !== 'N') c += 'W';
   return S.levels.some(l => l[0] === c) ? c : '';
+}
+// Mod tahap (KSAS): nombor HC ditukar ke tahap yang sama nilai (cth. 3 → Naga, 0 → Helang)
+function hcToLv(t, e) {
+  const S = e.hcSet && !e.lv && schemeOf(t);
+  if (S) { const L = S.levels.find(l => Number(l[2]) === e.hc); if (L) e.lv = L[0]; }
+  return e;
 }
 function takeLevel(t, e) {
   if (!e.lv) return;

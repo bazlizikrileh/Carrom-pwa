@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.3';
+const VERSION = 'C1.21.4';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -962,6 +962,8 @@ function viewSetupCore(t, part = 'tetapan') {
     if (locked || !document.getElementById(draw ? 'ind' : 'people')) return;
     if (draw) E.setIndividualsFromLines(t, document.getElementById('ind').value.split('\n'));
     else E.setParticipantsFromLines(t, document.getElementById('people').value.split('\n'));
+    // HC ditampal tetapi handicap belum dihidupkan → hidupkan handicap manual
+    if (!t.handicap && t.participants.some(p => p.hc)) { t.handicap = true; t.hcMode = 'manual'; toast('Nilai HC dikesan — handicap (nilai manual) dihidupkan. Boleh tukar ke tahap KSAS di Tetapan.', 4500); }
   };
   const readRenames = () => {
     $app.querySelectorAll('[data-pn]').forEach(i => { const p = E.pobj(t, i.dataset.pn); if (p && i.value.trim()) p.name = i.value.trim(); });
