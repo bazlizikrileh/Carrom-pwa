@@ -1166,3 +1166,19 @@ body.tv .as-bar { display:none; }
 .p3-r { display:flex; justify-content:space-between; gap:8px; padding:7px 10px; font-size:14px; color:#1b2236; }
 .p3-r + .p3-r { border-top:1px solid #f0dcc4; }
 .p3-r.win { background:#fff4e2; font-weight:800; }
+.ks-no { min-width:64px; height:56px; padding:0 8px; border:3px solid #111; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:900; font-family:var(--mono, monospace); margin-right:10px; }
+/* matriks sandaran: "landskap" diputar 90° pada kertas A4 potret, petak besar untuk tulisan tangan */
+@media print {
+  #app:has(.ks-land) { padding:0 !important; margin:0 !important; }
+  .ks-land .ks-msheet { position:relative; width:190mm; height:262mm; margin:0; padding:0; border:none; overflow:hidden; break-inside:avoid; }
+  .ks-land .ks-msheet + .ks-msheet { break-before:page; }
+  .ks-land .ks-rot { position:absolute; top:0; left:0; width:262mm; height:190mm; transform-origin:top left; transform:translateX(190mm) rotate(90deg); }
+  .ks-land .ks-mh h3 { font-size:24px; }
+  .ks-land .ks-mat { font-size:14px; }
+  .ks-land .ks-mat th { height:9mm; }
+  .ks-land .ks-mat td { height:24mm; }
+  .ks-land .ks-mat td.l { width:19%; font-size:15px; }
+  .ks-land .ks-note { font-size:13px; }
+  .ks-land .ks-ko td { height:11mm; font-size:14px; }
+  .ks-land .ks-msheet.wide { page:auto; }
+}

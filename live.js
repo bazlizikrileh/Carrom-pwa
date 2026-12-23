@@ -49,8 +49,10 @@ const here = (t, m) => !t.checkin || pl2(m).every(p => (t.present || {})[p]);
 // selepas itu ia berada di hujung giliran.
 const DEFER_MS = 5 * 60e3;
 const cool = m => m.tg && Date.now() - m.tg < DEFER_MS;
+// Papan k dibenarkan untuk perlawanan m (kumpulan di papan sendiri)
+export const tableOk = (t, m, k) => { const T = tableList(t), b = E.groupBlock(t, m, T.length); if (!b) return true; const i = T.findIndex(x => x.k === k); return i >= b[0] && i < b[1]; };
 function pick(t, k, cand, busy, used) {
-  const fr = m => !used.has(m) && !cool(m) && pl2(m).every(p => !busy.has(p)) && here(t, m);
+  const fr = m => !used.has(m) && !cool(m) && pl2(m).every(p => !busy.has(p)) && here(t, m) && tableOk(t, m, k);
   if (t.entryMode === 'mixer') {
     // Papan kosong diisi segera: utamakan pemain yang paling sedikit bermain (supaya ada rehat), kemudian susunan sesi
     const pc = {}; t.matches.forEach(m => { if (m.px && (m.status === 'done' || m.lt)) m.px.forEach(id => (pc[id] = (pc[id] || 0) + 1)); });
@@ -177,6 +179,23 @@ export function umpirePlan(t) {
   if (t.noUmp) return {};   // tiada pengadil: pemain isi keputusan sendiri
   if (t.entryMode === 'mixer') return mixUmpPlan(t);
   const o = {};
+  // Jadual bersesi: pengadil mesti ahli kumpulan yang TIDAK bermain dalam sesi yang sama (dan belum mengadil sesi itu)
+  const gm = t.matches.filter(m => m.stage === 'group' && m.status !== 'bye');
+  if (gm.length && gm.every(m => m.session)) {
+    t.groups.forEach(g => {
+      const mem = g.members, du = {};
+      const ks = gm.filter(m => m.group === g.name).sort((a, b) => a.session - b.session || (a.gn || 0) - (b.gn || 0));
+      const inS = s => ks.filter(m => m.session === s);
+      for (const s of [...new Set(ks.map(m => m.session))]) {
+        const play = new Set(inS(s).flatMap(pl2)), nxt = new Set(inS(s + 1).flatMap(pl2)), used = new Set();
+        for (const m of inS(s)) {
+          const c = mem.filter(p => !play.has(p) && !used.has(p)).sort((x, y) => (du[x] || 0) - (du[y] || 0) || (nxt.has(x) - nxt.has(y)) || mem.indexOf(x) - mem.indexOf(y));
+          if (c[0]) { o[m.id] = c[0]; used.add(c[0]); du[c[0]] = (du[c[0]] || 0) + 1; }
+        }
+      }
+    });
+    return o;
+  }
   t.groups.forEach(g => {
     const mem = g.members, du = {};
     const ks = t.matches.filter(m => m.stage === 'group' && m.group === g.name && m.status !== 'bye').sort((a, b) => (a.gn || 0) - (b.gn || 0));
@@ -217,6 +236,7 @@ function chooseUmp(t, m, busy, U) {
   const c = (g ? g.members : []).filter(p => !pl2(m).includes(p) && !busy.has(p));
   if (c.includes(pr)) return pr;
   if (c.length) return c.sort((x, y) => (du[x] || 0) - (du[y] || 0))[0];
+  if (t.groupHalls) return '';   // kumpulan di papan berasingan: pengadil dari kumpulan sendiri sahaja
   const gDone = name => t.matches.every(x => x.stage !== 'group' || x.group !== name || isDone(x));
   const grpOf = id => (t.groups.find(x => x.members.includes(id)) || {}).name;
   const o = t.groups.filter(x => x.name !== m.group).flatMap(x => x.members).filter(p => !pl2(m).includes(p) && !busy.has(p));
