@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.3';
+const VERSION = 'C1.22.4';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -451,7 +451,7 @@ function playGroupDraw(t) {
   // Undian imbang: setiap pusingan, setiap kumpulan menerima seorang (giliran kumpulan rawak); nama dalam kumpulan
   // didedahkan dalam susunan rawak, jadi tahap bercampur dalam setiap pusingan
   // pusingan r mendedahkan ahli pada kedudukan rawak perm[r] → nama masuk ke slot rawak (A4 dahulu, kemudian A1…)
-  if (lv) G.forEach((g, gi) => shuffleSeq(g.members.map((_, k) => k)).forEach((k, r) => seq.push({ box: gi, slot: k, rnd: r, name: E.pname(t, g.members[k]), head: 'KAD DICABUT' })));
+  if (lv) G.forEach((g, gi) => shuffleSeq(g.members.map((_, k) => k)).forEach((k, r) => seq.push({ box: gi, slot: k, rnd: r, name: E.pname(t, g.members[k]), head: `PUSINGAN ${r + 1}` })));
   else G.forEach((g, gi) => g.members.forEach((id, r) => seq.push({ box: gi, slot: r, name: E.pname(t, id), head: 'KAD DICABUT' })));
   playDeal({
     title: 'Cabutan Kumpulan', subtitle: subtitleOf(t), logos: clubOf(t).logos,
@@ -936,7 +936,7 @@ function viewSetupCore(t, part = 'tetapan') {
   const hc = document.getElementById('hideChk');
   if (hc) hc.onchange = () => { t.hidden = hc.checked; save(t); toast(hc.checked ? '🙈 Disembunyikan dari senarai awam' : '👁 Dipaparkan dalam senarai awam'); };
   if (f) wireForm(f);
-  if (f) f.onsubmit = async e => { e.preventDefault(); const was = t.entryMode; await takeSponsor(t); readSettings(f, t); await readLogo(f, t); const msg = E.switchEntry(t, was); save(t); toast(msg || 'Tetapan disimpan', msg ? 6000 : 2600); render(); };
+  if (f) f.onsubmit = async e => { e.preventDefault(); const was = t.entryMode; await takeSponsor(t); if (takeAttach(t) === 'bad') toast('Lampiran tidak disimpan: isi nama dan pautan https:// yang sah', 4000); readSettings(f, t); await readLogo(f, t); const msg = E.switchEntry(t, was); save(t); toast(msg || 'Tetapan disimpan', msg ? 6000 : 2600); render(); };
   if (!locked && f) ['entryMode', 'teamSize'].forEach(n => f[n] && f[n].addEventListener('change', () => {
     const was = t.entryMode, wasSz = t.teamSize; readSettings(f, t);
     const msg = E.switchEntry(t, was, wasSz); save(t); if (msg) toast(msg, 6000); render();
@@ -2756,6 +2756,15 @@ function extrasCard(t) {
 }
 // Ambil penaja yang ditaip/dipilih (belum ditambah) → masukkan ke t.sponsors. Dipanggil oleh butang
 // Tambah penaja dan juga Simpan tetapan, supaya penaja tidak hilang jika pengguna terus tekan Simpan.
+// Lampiran yang ditaip tetapi belum disimpan → t.attachments (juga dipanggil oleh Simpan tetapan)
+function takeAttach(t) {
+  const g = id => document.getElementById(id); if (!g('atName')) return 'empty';
+  const name = g('atName').value.trim(), url = g('atUrl').value.trim();
+  if (!name && !url) return 'empty';
+  if (!name || !/^https:\/\/\S+$/i.test(url)) return 'bad';
+  t.attachments = [...(t.attachments || []), { name, url }]; g('atName').value = ''; g('atUrl').value = '';
+  return 'ok';
+}
 async function takeSponsor(t) {
   const g = id => document.getElementById(id);
   if (!g('spName')) return 'empty';
@@ -2778,9 +2787,9 @@ function wireExtras(t) {
   };
   $app.querySelectorAll('[data-spdel]').forEach(b => (b.onclick = () => { t.sponsors.splice(+b.dataset.spdel, 1); save(t); render(); }));
   g('atAdd').onclick = () => {
-    const name = g('atName').value.trim(), url = g('atUrl').value.trim();
-    if (!name || !/^https:\/\/\S+$/i.test(url)) return toast('Isi nama dan pautan https:// yang sah');
-    t.attachments = [...(t.attachments || []), { name, url }]; save(t); toast('Lampiran ditambah'); render();
+    const r = takeAttach(t);
+    if (r !== 'ok') return toast('Isi nama dan pautan https:// yang sah');
+    save(t); toast('✅ Lampiran disimpan'); render();
   };
   $app.querySelectorAll('[data-atdel]').forEach(b => (b.onclick = () => { t.attachments.splice(+b.dataset.atdel, 1); save(t); render(); }));
 }
