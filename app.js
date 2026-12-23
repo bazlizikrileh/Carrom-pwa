@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.8';
+const VERSION = 'C1.22.9';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -656,7 +656,7 @@ function settingsFormAll(t, locked) {
       <div data-show="koPool"><label>Pool kalah (looser pool)</label><select name="poolKO">${opt(POOL_KO, t.format === 'ko' && POOL_KO[t.pool] ? t.pool : '0')}</select></div>
       <div data-show="koPool"><label>Susunan pool kalah</label><select name="poolModeKO">${opt({ M: 'Ikut susunan (kalah G1 lwn kalah G2…)', U: 'Undian (selepas pusingan pertama tamat)' }, t.poolMode === 'U' ? 'U' : 'M')}</select></div>
       <div data-show="tieRule"><label>Jika 1-1 (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → baki buah lebih sikit menang)' }, t.tieRule || 'draw')}</select></div>
-      <div data-show="rank"><label>Susunan kedudukan kumpulan</label><select name="rankRule">${opt({ '': 'Mata pertemuan (menang 3, seri 1)', games: 'Beza game (game menang − game kalah)' }, t.rankRule || '')}</select></div>
+      <div data-show="rank"><label>Susunan kedudukan kumpulan</label><select name="rankRule">${opt({ '': 'Mata pertemuan (menang 3, seri 1, kalah 0)', games: 'Beza game (tiada mata; game menang − kalah)' }, t.rankRule || '')}</select></div>
     </div>
     <label class="check" data-show="groups" style="margin-top:10px"><input type="checkbox" name="groupHalls" ${t.groupHalls ? 'checked' : ''}> <span>🏟️ <b>Setiap kumpulan di papan sendiri</b><br><small class="muted">Papan dibahagi sama rata mengikut kumpulan, cth. 2 kumpulan × 8 papan: Kumpulan A di Papan 1–4, Kumpulan B di Papan 5–8. Pengadil diambil dari kumpulan sendiri.</small></span></label>
     <label class="check" data-show="ko" style="margin-top:10px"><input type="checkbox" name="thirdMatch" ${t.thirdMatch ? 'checked' : ''}> <span>🥉 <b>Perlawanan tempat ketiga</b><br><small class="muted">Dua pihak yang kalah separuh akhir bertemu, dimainkan sebelum akhir.</small></span></label>
@@ -722,7 +722,7 @@ function wireForm(form) {
     { const own = form.clubId.value === 'sendiri'; show('clubX', form.clubId.value === 'lain' || own);
       form.querySelector('[data-label="clubN"]').textContent = own ? 'Nama penganjur (anda)' : 'Nama kelab / penganjur';
       if (own && !form.club.value) form.club.value = (cloud.state.user && !cloud.state.user.anon && (cloud.state.user.name || '').split(' ')[0]) || ls.get('carrom:myname') || ''; }
-    show('tieRule', (form.entryMode.value === 'team' && form.tieFormat.value === 'SSD' && Number(form.teamSize.value) >= 4) || (form.entryMode.value !== 'team' && form.groupFormat.value === 'F2'));
+    show('tieRule', (form.entryMode.value === 'team' && form.tieFormat.value === 'SSD' && Number(form.teamSize.value) >= 4) || (form.entryMode.value !== 'team' && form.groupFormat.value === 'F2' && !(form.rankRule && form.rankRule.value === 'games')));   // beza game: 1-1 tidak menjejaskan kedudukan
     show('clubLogo', ['lain', 'kroni', 'sendiri'].includes(form.clubId.value));
     show('reg', form.regOpen.checked); if (form.hcMode) { show('hcOn', form.hcMode.value === 'manual'); show('hcAny', form.hcMode.value !== 'off'); }
     { const em = form.entryMode && form.entryMode.value, dd = em === 'double_draw' || em === 'team'; show('drawLvBox', dd); show('lvVals', (form.hcMode && form.hcMode.value === 'carrom') || (dd && form.drawLv && form.drawLv.value === 'lv') || (em === 'mixer' && form.mixLv && form.mixLv.value === 'carrom') || (form.grpDraw && form.grpDraw.value === 'lv')); }
