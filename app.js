@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.7';
+const VERSION = 'C1.22.8';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -642,7 +642,6 @@ function settingsFormAll(t, locked) {
     <label>Jenis acara</label><select name="entryMode" ${dis}>${opt(ENTRY, t.entryMode)}</select>
     <div data-show="team"><label>Saiz</label><select name="teamSize" ${dis}>${opt({ 3: 'Trio (3 orang)', 4: 'Kuartet (4 orang)' }, t.teamSize)}</select></div>
     <div data-show="team"><label>Setiap pertemuan</label><select name="tieFormat" ${dis}>${opt({ SSD: 'Single + Single + Double (disyorkan: sentiasa ada pemenang)', SD: 'Single + Double (1-1 → ditentukan beza game / penganjur)' }, t.tieFormat)}</select></div>
-    <div data-show="tieRule"><label>Keputusan sama (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → baki buah lebih sikit menang)' }, t.tieRule || 'draw')}</select></div>
     <div data-show="mixer" class="notice small" style="margin:8px 0">🔀 <b>Regu bertukar:</b> setiap pusingan pemain diundi menjadi regu baharu. Mata dikira untuk setiap individu (menang, kemudian beza set dan beza mata). Pasangan yang sama dielakkan.</div>
     <div data-show="mixer" class="grid2">
       <div><label>Bilangan pusingan</label><input name="mixRounds" type="number" min="1" max="40" value="${t.mixRounds || ''}" placeholder="Kosong = penuh (semua berpasangan sekali)" ${dis}></div>
@@ -656,6 +655,7 @@ function settingsFormAll(t, locked) {
       <div data-show="ko"><label>Format kalah mati</label><select name="koFormat">${opt(koOpts, t.koFormat)}</select></div>
       <div data-show="koPool"><label>Pool kalah (looser pool)</label><select name="poolKO">${opt(POOL_KO, t.format === 'ko' && POOL_KO[t.pool] ? t.pool : '0')}</select></div>
       <div data-show="koPool"><label>Susunan pool kalah</label><select name="poolModeKO">${opt({ M: 'Ikut susunan (kalah G1 lwn kalah G2…)', U: 'Undian (selepas pusingan pertama tamat)' }, t.poolMode === 'U' ? 'U' : 'M')}</select></div>
+      <div data-show="tieRule"><label>Jika 1-1 (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → baki buah lebih sikit menang)' }, t.tieRule || 'draw')}</select></div>
       <div data-show="rank"><label>Susunan kedudukan kumpulan</label><select name="rankRule">${opt({ '': 'Mata pertemuan (menang 3, seri 1)', games: 'Beza game (game menang − game kalah)' }, t.rankRule || '')}</select></div>
     </div>
     <label class="check" data-show="groups" style="margin-top:10px"><input type="checkbox" name="groupHalls" ${t.groupHalls ? 'checked' : ''}> <span>🏟️ <b>Setiap kumpulan di papan sendiri</b><br><small class="muted">Papan dibahagi sama rata mengikut kumpulan, cth. 2 kumpulan × 8 papan: Kumpulan A di Papan 1–4, Kumpulan B di Papan 5–8. Pengadil diambil dari kumpulan sendiri.</small></span></label>
@@ -1225,9 +1225,9 @@ const setRuleTxt = t => `Kiraan warna: setiap ${UNIT(t).toLowerCase()} mula deng
 const CDOT = { w: '⚪', k: '⚫' };
 const gameMarks = m => (m.rubbers[0] ? m.rubbers[0].sets : []).map((g, k) => CDOT[E.colourOf(m, g[0] > g[1] ? 'a' : 'b', k)]).join(' ');
 const colTag = (m, side, k = 0) => `<span class="cdot" title="${E.COLOUR[E.colourOf(m, side, k)]}">${CDOT[E.colourOf(m, side, k)]}</span>`;
-function fmtText(f) {
+function fmtText(f, t) {
   if (!f) return '';
-  if (f.full) return `<b>${f.bo} game</b> · kedua-dua game dimainkan: 2-0 menang, 1-1 seri`;
+  if (f.full) return `<b>${f.bo} game</b> · kedua-dua game dimainkan: 2-0 menang, ${t && t.tieRule === 'next' ? '1-1 → baki buah lebih sikit menang' : '1-1 seri'}`;
   return f.bo === 1 ? '<b>1 game</b> · pemenang game menang perlawanan' : `<b>Terbaik ${f.bo} game</b> · menang ${Math.ceil(f.bo / 2)} game dahulu`;
 }
 function liveLine(t, m) {
@@ -1254,7 +1254,7 @@ function viewResults(t) {
   let lastS = null;
   $app.innerHTML = `
     ${section('Keputusan', 'Keputusan Perlawanan')}
-    <div class="fmt-box">⚪⚫ Format: ${t.groups.length || E.isMixer(t) ? `${t.rounds.ko || t.format === 'group_ko' ? 'Kumpulan — ' : ''}${fmtText(E.fmtFor(t, 'group'))}` : ''}${t.format === 'group_ko' || t.rounds.ko ? `<br>Kalah mati — ${fmtText(E.fmtFor(t, 'ko'))}` : ''}${LV.mixFast(t) ? '<br><span class="small">⚡ Papan pantas: pasangan perlawanan yang belum bermula diundi bila papan kosong.</span>' : ''}<br><span class="muted small">${setRuleTxt(t)}.${E.isTeam(t) ? ' Format ini untuk setiap perlawanan dalam pertemuan pasukan.' : ''}</span></div>
+    <div class="fmt-box">⚪⚫ Format: ${t.groups.length || E.isMixer(t) ? `${t.rounds.ko || t.format === 'group_ko' ? 'Kumpulan — ' : ''}${fmtText(E.fmtFor(t, 'group'), t)}` : ''}${t.format === 'group_ko' || t.rounds.ko ? `<br>Kalah mati — ${fmtText(E.fmtFor(t, 'ko'))}` : ''}${LV.mixFast(t) ? '<br><span class="small">⚡ Papan pantas: pasangan perlawanan yang belum bermula diundi bila papan kosong.</span>' : ''}<br><span class="muted small">${setRuleTxt(t)}.${E.isTeam(t) ? ' Format ini untuk setiap perlawanan dalam pertemuan pasukan.' : ''}</span></div>
     ${store.isLocal(t.id) && t.matches.length ? testBar(t) : ''}
     <div class="card soft noprint">
       <div class="grid2">
@@ -1357,7 +1357,7 @@ function viewMatch(t, mid) {
     <div class="eyebrow">${esc(E.matchCode(m))} · ${esc(E.stageLabel(t, m))}</div>
     <h2 class="h-big" style="font-size:24px">${esc(A.name)} <span class="muted" style="font-weight:500">lwn</span> ${esc(B.name)}</h2>
     <div class="rule"></div>
-    <div class="fmt-box">⚪ ${fmtText(f)}${team ? ' <span class="muted small">(setiap perlawanan)</span>' : ''}</div>
+    <div class="fmt-box">⚪ ${fmtText(f, t)}${team ? ' <span class="muted small">(setiap perlawanan)</span>' : ''}</div>
     ${liveLine(t, m)}
     ${m.status === 'done' ? `<div class="row noprint" style="margin:-4px 0 10px"><button type="button" class="pill-btn orange small" data-rcard="${t.id}|${m.id}"><span class="dot"></span>📸 Kongsi kad keputusan</button></div>` : ''}
     <div class="card">

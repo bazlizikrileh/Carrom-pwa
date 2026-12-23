@@ -23,7 +23,7 @@ export const SET_FORMATS = {
   '1': { bo: 1, full: false, label: '1 game' },
   '3': { bo: 3, full: false, label: 'Terbaik 3 game (2-0 / 2-1)' },
   // Kumpulan sahaja: kedua-dua game dimainkan → 2-0 menang, 1-1 seri
-  F2: { bo: 2, full: true, label: '2 game (2-0 / 1-1 seri)' },
+  F2: { bo: 2, full: true, label: '2 game (2-0 / 1-1)' },
 };
 export const fmtFor = (t, stage) => (t.entryMode === 'mixer' ? SET_FORMATS[t.groupFormat === '5' ? '5' : '3'] : SET_FORMATS[stage === 'group' ? t.groupFormat : t.koFormat] || SET_FORMATS['1']);
 
