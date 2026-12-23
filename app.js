@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.6';
+const VERSION = 'C1.22.7';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -642,7 +642,7 @@ function settingsFormAll(t, locked) {
     <label>Jenis acara</label><select name="entryMode" ${dis}>${opt(ENTRY, t.entryMode)}</select>
     <div data-show="team"><label>Saiz</label><select name="teamSize" ${dis}>${opt({ 3: 'Trio (3 orang)', 4: 'Kuartet (4 orang)' }, t.teamSize)}</select></div>
     <div data-show="team"><label>Setiap pertemuan</label><select name="tieFormat" ${dis}>${opt({ SSD: 'Single + Single + Double (disyorkan: sentiasa ada pemenang)', SD: 'Single + Double (1-1 → ditentukan beza game / penganjur)' }, t.tieFormat)}</select></div>
-    <div data-show="tieRule"><label>Keputusan sama (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → yang tinggal buah lebih sikit menang)' }, t.tieRule || 'draw')}</select></div>
+    <div data-show="tieRule"><label>Keputusan sama (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → baki buah lebih sikit menang)' }, t.tieRule || 'draw')}</select></div>
     <div data-show="mixer" class="notice small" style="margin:8px 0">🔀 <b>Regu bertukar:</b> setiap pusingan pemain diundi menjadi regu baharu. Mata dikira untuk setiap individu (menang, kemudian beza set dan beza mata). Pasangan yang sama dielakkan.</div>
     <div data-show="mixer" class="grid2">
       <div><label>Bilangan pusingan</label><input name="mixRounds" type="number" min="1" max="40" value="${t.mixRounds || ''}" placeholder="Kosong = penuh (semua berpasangan sekali)" ${dis}></div>
@@ -1955,7 +1955,7 @@ function rulesOf(t) {
   const hasTable = t.format !== 'ko';   // kalah mati sahaja: tiada mata / kedudukan
   const G = t.rankRule === 'games' && hasTable;
   if (G && !E.isMixer(t)) rules.push(`Tiada mata pertemuan. Kedudukan ${t.format === 'rr' ? 'liga' : 'kumpulan'} dikira daripada bilangan game: game menang tolak game kalah dalam semua perlawanan.`);
-  else if (!E.isMixer(t) && (hasTable || E.isTeam(t))) rules.push(!E.isTeam(t) ? (E.fmtFor(t, 'group').full ? (t.tieRule === 'next' ? `${E.fmtFor(t, 'group').label.replace(/ \(.*$/, '')} setiap perlawanan kumpulan (kedua-dua dimainkan). Menang: 3 mata. Kalah: 0 mata. Jika 1-1, pemenang ialah pihak yang tinggal buah sendiri lebih sikit dalam game yang dikalahkannya (sama dengan baki ± lebih tinggi). Contoh: A kalah game 2 dengan 2 buah tinggal, B kalah game 1 dengan 5 buah tinggal → A menang.` : 'Setiap perlawanan kumpulan: 2 game, kedua-dua dimainkan. Menang 2-0: 3 mata. Seri 1-1: 1 mata setiap pihak. Kalah 0-2: 0 mata.') : 'Menang: 3 mata. Kalah: 0 mata.')
+  else if (!E.isMixer(t) && (hasTable || E.isTeam(t))) rules.push(!E.isTeam(t) ? (E.fmtFor(t, 'group').full ? (t.tieRule === 'next' ? `${E.fmtFor(t, 'group').label.replace(/ \(.*$/, '')} setiap perlawanan kumpulan (kedua-dua dimainkan). Menang: 3 mata. Kalah: 0 mata. Jika 1-1, pemenang ialah pihak yang baki buahnya lebih sikit dalam game yang dikalahkannya. Contoh: A kalah game 2 dengan baki 2 buah, B kalah game 1 dengan baki 5 buah → A menang sebab baki buah A lebih sikit.` : 'Setiap perlawanan kumpulan: 2 game, kedua-dua dimainkan. Menang 2-0: 3 mata. Seri 1-1: 1 mata setiap pihak. Kalah 0-2: 0 mata.') : 'Menang: 3 mata. Kalah: 0 mata.')
     : t.tieFormat === 'SSD' ? `Pertemuan ${E.teamWord(t).toLowerCase()}: Single 1 + Single 2 + Double, ketiga-tiga dimainkan. Setiap ahli bermain sekali sahaja (dua pemain single, dua lagi double). Setiap perlawanan: menang 3 markah, seri (1-1) 1 markah, kalah 0. Pemenang pertemuan = jumlah markah tertinggi. ${t.tieRule === 'next' ? 'Jika markah sama: beza set, kemudian jumlah mata.' : 'Jika markah sama di peringkat kumpulan: seri.'} Kedudukan kumpulan: jumlah markah, kemudian beza set, kemudian bersemuka. Kalah mati: jika markah sama, penentu beza set, kemudian jumlah mata.`
     : `Pertemuan ${E.teamWord(t).toLowerCase()}: 1 perlawanan perseorangan + 1 perlawanan regu. Menang 2-0: 3 mata. Seri 1-1: 1 mata. Kalah: 0 mata.`);
   rules.push('Warna buah: app mengundi pihak yang bermain ⚪ Putih/Coklat dan ⚫ Hitam bagi setiap perlawanan (dipapar dalam jadual). Jika lebih daripada 1 game, warna bertukar setiap game. Putih/Coklat memulakan game.', `Keputusan direkod: siapa menang setiap game${t.format === 'ko' ? '' : ', beserta baki (buah lawan yang masih tinggal) untuk penentu kedudukan'}. Tiada skor mata.`);
