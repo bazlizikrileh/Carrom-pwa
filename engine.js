@@ -79,6 +79,7 @@ export function migrate(t) {
   t.sport ||= 'carrom';
   t.rounds ||= {}; t.individuals ||= []; t.groups ||= []; t.matches ||= [];
   fixHcNames(t);
+  fixNameCase(t);
   // nama individu sebelum undian: buang emoji yang tersalin dari WhatsApp
   if (Array.isArray(t.individuals) && !(t.participants || []).length) t.individuals.forEach(x => { if (x && typeof x.name === 'string') { const c = cleanLine(x.name); if (c) x.name = c; } });
   t.pool ||= '0'; t.poolMode ||= 'M'; t.koMode ||= (t.mirror === false ? 'U' : 'M');
@@ -129,6 +130,23 @@ export function joinHcLines(lines) {
   for (const raw of lines) { const l = String(raw || '').trim(); if (!l) continue; if (HC_ONLY.test(l) && out.length) out[out.length - 1] += ' ' + l; else out.push(l); }
   return out;
 }
+// Ejaan nama diselaraskan: huruf besar di awal setiap perkataan, selebihnya kecil ("NASSIER" → "Nassier",
+// "hj yusof" → "Hj Yusof", "e-smile" → "E-Smile"). Singkatan 1–2 huruf besar dikekalkan (AJ, KP, CT Yap);
+// kata hubung nama dikekalkan kecil (bin, binti, a/l, a/p).
+const TITLE_W = new Set(['hj', 'dr', 'tn', 'pn', 'en', 'ir', 'ts', 'sr', 'dt']);
+const LOWER_W = new Set(['bin', 'binti', 'bt', 'bte', 'a/l', 'a/p', 'al', 'ap', 'van', 'de', 'da']);
+export function nameCase(s) {
+  return String(s || '').split(/(\s+|&)/).map(w => {
+    if (!/\p{L}/u.test(w)) return w;
+    const lw = w.toLowerCase();
+    if (LOWER_W.has(lw) && w !== w.toUpperCase()) return lw;
+    return w.split(/([.\-'’\/@()])/).map(p => {
+      if (!/\p{L}/u.test(p)) return p;
+      if (p.length <= 2 && p === p.toUpperCase() && !TITLE_W.has(p.toLowerCase())) return p;   // singkatan: AJ, KP, CT (bukan gelaran Hj, Dr)
+      return p[0].toUpperCase() + p.slice(1).toLowerCase();
+    }).join('');
+  }).join('');
+}
 export function parseEntry(line) {
   let s = cleanLine(line), hc = 0, lv = '', hcSet = false;
   const m = s.match(/\(\s*[-–−]?\s*(\d+)\s*\)\s*$/);
@@ -139,7 +157,7 @@ export function parseEntry(line) {
   const L = s.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
   if (L) { lv = L[1].trim(); s = s.replace(/\s*\([^()]*\)\s*$/, ''); }
   const k = s.indexOf(',');
-  const name = (k >= 0 ? s.slice(0, k) : s).trim().replace(/\s*(\/|&)\s*/g, ' & ');
+  const name = nameCase((k >= 0 ? s.slice(0, k) : s).trim().replace(/\s*(\/|&)\s*/g, ' & '));
   const unit = k >= 0 ? s.slice(k + 1).trim() : '';
   return { name, unit, hc, lv, hcSet };
 }
@@ -1162,6 +1180,11 @@ export function parseLevel(t, txt) {
 // Mod tahap (KSAS): nombor HC ditukar ke tahap yang sama nilai (cth. 3 → Naga, 0 → Helang)
 // Nama yang tersimpan dengan HC di hujung ("RyNa -2", "AJ-3") — dari versi lama — dipisahkan:
 // nama dibersihkan, HC masuk ke tahap (mod KSAS) atau lajur HC (manual)
+// Pertandingan sedia ada: selaraskan ejaan nama (tahap disimpan ikut huruf kecil, jadi tidak terjejas)
+function fixNameCase(t) {
+  for (const p of t.participants || []) { const n = nameCase(p.name); if (n !== p.name) { p.name = n; if (p.members) p.members = p.members.map(nameCase); } }
+  for (const x of t.individuals || []) { const n = nameCase(x.name); if (n !== x.name) x.name = n; }
+}
 function fixHcNames(t) {
   if (!t.handicap && !HC_SCHEMES[t.hcMode]) return;
   const fix = x => {
