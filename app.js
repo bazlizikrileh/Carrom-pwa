@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.0';
+const VERSION = 'C1.22.1';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -812,7 +812,7 @@ function viewParticipants(t) {
   $app.innerHTML = `${section('Peserta', `Senarai ${unit}`)}
     <div class="card">${E.isMixer(t) ? (t.individuals.length ? `<div class="mlist">${t.individuals.map((x, i) => `<div class="list-item"><span class="row" style="flex-wrap:nowrap"><span class="muted small" style="width:22px">${i + 1}.</span>${pn(t, x.id)}</span><span class="muted small">${esc(x.unit || '')}</span></div>`).join('')}</div>` : '<p class="muted">Senarai belum diterbitkan.</p>') : t.participants.length ? `<div class="mlist">${t.participants.map((p, i) => `<div class="list-item"><span class="row" style="flex-wrap:nowrap"><span class="muted small" style="width:22px">${i + 1}.</span>${pn(t, p.id)}</span>
       <span class="muted small" style="text-align:right">${esc(E.isTeam(t) ? p.members.join(', ') : p.unit || '')}${t.hcMode === 'manual' && p.hc ? ` · HC ${p.hc}` : ''}</span></div>`).join('')}</div>` : '<p class="muted">Senarai belum diterbitkan.</p>'}
-      ${E.usesDraw(t) && !E.isMixer(t) && t.participants.length ? '<div class="btn-stack" style="margin-top:12px"><button class="pill-btn" id="playU"><span class="dot"></span>▶ Tonton undian</button></div>' : ''}
+      ${E.usesDraw(t) && !E.isMixer(t) && t.participants.length ? '<div class="btn-stack" style="margin-top:12px"><button class="pill-btn" id="playU"><span class="dot"></span>▶ Tonton undian</button><button type="button" class="pill-btn orange" data-dimg="1"><span class="dot"></span>🖼️ Gambar undian</button></div>' : ''}
     </div>
     <details class="info-fold"${location.hash.endsWith('/peraturan') ? ' open' : ''}><summary class="section-title">ℹ️ Maklumat &amp; Peraturan</summary>${infoHtml(t)}</details>
     <p class="muted small">Penganjur: tekan <b>Log masuk</b> di atas untuk mengurus pertandingan ini.</p>`;
@@ -837,7 +837,7 @@ function viewSetupCore(t, part = 'tetapan') {
        <p class="muted small">${t.individuals.length >= 4 ? mixPlanText(t) + ' Regu diundi bila jadual dijana di ⚙️ Tetapan.' : 'Perlu sekurang-kurangnya 4 pemain.'}</p>` : '<p class="muted">Tambah senarai pemain di bawah.</p>'}`
     : draw
     ? `<h3>${unit} (${t.participants.length})</h3>${plist || `<p class="muted">Belum diundi. ${t.individuals.length ? `${t.individuals.length} individu sedia. Tekan <b>Undi ${unit.toLowerCase()}</b> di bawah.` : 'Tambah senarai individu di bawah.'}</p>`}
-       ${t.participants.length && !E.isMixer(t) ? `<button type="button" class="pill-btn small" id="playU"><span class="dot"></span>▶ Tonton undian</button>` : ''}`
+       ${t.participants.length && !E.isMixer(t) ? `<button type="button" class="pill-btn small" id="playU"><span class="dot"></span>▶ Tonton undian</button> <button type="button" class="pill-btn small orange" data-dimg="1"><span class="dot"></span>🖼️ Gambar undian</button>` : ''}`
     : `<h3>${unit} (${t.participants.length})</h3>${plist || '<p class="muted">Belum ada peserta. Tambah di bawah.</p>'}`;
   const P = part === 'pemain';
   $app.innerHTML = P ? `
@@ -903,7 +903,7 @@ function viewSetupCore(t, part = 'tetapan') {
       <div class="row"><input id="pin" inputmode="numeric" maxlength="8" placeholder="cth. 2468" style="max-width:160px;font-family:var(--mono);font-size:18px">
       <button class="pill-btn brand small" id="savePin">Simpan PIN</button><button class="pill-btn light small" id="genPin">Jana rawak</button></div>
       <p class="muted small" id="pinMsg"></p>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn orange small" id="pinWa"><span class="dot"></span>💬 Kongsi ke group WhatsApp</button><button type="button" class="pill-btn light small" id="pinCopy">📋 Salin mesej</button><button type="button" class="pill-btn light small" id="pinPrev">👁️ Lihat mesej</button></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn orange small" id="pinWa"><span class="dot"></span>🖼️ WhatsApp + poster</button><button type="button" class="pill-btn light small" id="pinCopy">📋 Salin mesej</button><button type="button" class="pill-btn light small" id="pinPrev">👁️ Lihat mesej</button></div>
       <p class="muted small" style="margin:6px 0 0">Mesej mengandungi pautan portal, cara pilih 👤 Saya untuk tahu status (bermain / pengadil / bersedia), notifikasi dan cara hantar keputusan dengan PIN.</p></div>
       <div class="card"><label class="test-chk" style="margin:0"><input type="checkbox" id="hideChk" ${isHidden(t) ? 'checked' : ''}> <span>🙈 <b>Sembunyikan dari senarai awam</b><br><small class="muted">Peserta tidak nampak di laman utama, tetapi pautan terus masih boleh dibuka.</small></span></label></div>`
       : `<div class="notice">📱 Pertandingan ini disimpan dalam peranti ini sahaja. ${isAdm() ? '<button class="pill-btn small brand" id="upNow">☁️ Pindah ke awan</button>' : 'Log masuk sebagai admin untuk memindahkannya ke awan supaya semua orang boleh melihat dan menghantar skor.'}</div><br>`}
@@ -946,7 +946,7 @@ function viewSetupCore(t, part = 'tetapan') {
       if (!/^\d{4,8}$/.test(v)) { toast('Jana atau isi PIN dahulu'); return ''; }
       if (v !== cur) { if (!confirm(`PIN ${v} belum disimpan. Simpan sekarang dan kongsi?`)) return ''; await cloud.setPin(t.id, v); document.getElementById('pinMsg').textContent = `✅ PIN disimpan: ${v}`; }
       return v; };
-    document.getElementById('pinWa').onclick = async () => { const p = await pinNow(); if (p) window.open(waLink(pinMessage(t, p)), '_blank'); };
+    document.getElementById('pinWa').onclick = async e => { const b = e.currentTarget, p = await pinNow(); if (p) sharePosterWA(t, b, eventMessage(t, p)); };
     document.getElementById('pinPrev').onclick = () => {
       const v = pinIn.value.trim(), txt = pinMessage(t, /^\d{4,8}$/.test(v) ? v : '____'), md = document.getElementById('modal');
       md.innerHTML = `<div class="sheet"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Mesej WhatsApp</h3><button class="pill-btn light small" id="mx">✕</button></div>
@@ -1614,7 +1614,7 @@ function viewGroups(t) {
   $app.innerHTML = `
     ${section('Keputusan', t.format === 'rr' ? 'Kedudukan Liga' : 'Peringkat Kumpulan')}
     <div class="card noprint"><div class="btn-stack">
-      ${t.format !== 'rr' ? '<button class="pill-btn" id="playG"><span class="dot"></span>▶ Tonton cabutan</button>' : ''}
+      ${t.format !== 'rr' ? '<button class="pill-btn" id="playG"><span class="dot"></span>▶ Tonton cabutan</button><button type="button" class="pill-btn" data-dimg="1" style="background:#25d366;color:#fff"><span class="dot"></span>🖼️ Gambar undian</button>' : ''}
       <button class="pill-btn orange" id="imgs"><span class="dot"></span>Gambar kedudukan</button>
     </div><div id="imgOut" class="imgs"></div></div>
     ${t.groups.map((g, gi) => `<div class="card">
@@ -2051,22 +2051,41 @@ const regLive = t => regOn(t) && !regFull(t);
 // wa.me di komputer merosakkan emoji (jadi �); guna WhatsApp Web terus
 const waLink = (text, num = '') => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? `https://wa.me/${num}?text=` : `https://web.whatsapp.com/send?${num ? 'phone=' + num + '&' : ''}text=`) + encodeURIComponent(text);
 const shareUrl = t => `${location.origin}${location.pathname}#/${regLive(t) ? 'daftar/' + t.id : 't/' + t.id + '/pemain'}`;
-// Mesej WhatsApp untuk group peserta: pautan, 👤 Saya, notifikasi, cara jaga skor + PIN
-function pinMessage(t, pin) {
-  const d = t.date ? new Date(t.date + 'T00:00') : null, team = E.isTeam(t);
+// Mesej WhatsApp acara (gabungan: butiran + hadiah + panduan portal; TANPA senarai peserta — senarai kekal di /daftar)
+// pin: PIN acara ('' = tidak diketahui)
+function pinMessage(t, pin) { return eventMessage(t, pin); }
+function eventMessage(t, pin = '') {
+  const c = clubOf(t), S = E.schemeOf(t), f = E.fmtFor(t, 'group'), team = E.isTeam(t);
+  const d = t.date ? new Date(t.date + 'T00:00') : null;
   const when = [d && !isNaN(d) ? `${HARI[d.getDay()]}, ${fmtDate(t.date)}` : '', t.startTime ? E.sessionTime(t, 1) : ''].filter(Boolean).join(' · ');
   const where = t.venue === 'X' ? t.venueName || '' : E.VENUES[t.venue] || '';
+  const prizes = (t.prizes || '').split('\n').map(x => x.trim()).filter(Boolean), medal = ['🥇', '🥈', '🥉'];
   const url = `${location.origin}${location.pathname}#/t/${t.id}/langsung`;
-  return [`⚪ *${t.name}*`, [when && '📅 ' + when, where && '📍 ' + where].filter(Boolean).join('\n'), '',
-    `🔗 *Portal pertandingan:*\n${url}`, '_Tip: tambah ke skrin utama (menu ⋮ → Add to Home screen) supaya mudah dibuka._', '',
-    '👤 *1. Kenal pasti diri anda*', 'Buka tab 🟢 *Langsung* → tekan *👤 Saya* → pilih nama anda. Telefon akan ingat pilihan ini (jika anda mendaftar melalui portal, nama dikesan sendiri).',
-    'Status anda akan dipaparkan di atas skrin:', '🔴 *Bermain sekarang*: terus ke papan yang dinyatakan', ...(t.noUmp ? [] : ['🟣 *Pengadil*: pergi ke papan itu dan isi keputusan']), '🟡 *Bersedia*: anda seterusnya selepas perlawanan semasa', '⏳ *Menunggu / rehat*: dipaparkan berapa perlawanan lagi', '',
-    '🔔 *2. Hidupkan notifikasi*', 'Tekan 🔔 selepas pilih nama. Telefon akan berbunyi bila anda perlu bermain atau menjadi pengadil, beserta nombor papan.', '',
-    t.noUmp ? '📝 *3. Isi keputusan (pemain)*' : '📝 *3. Jika anda pengadil*', '• Tab Langsung → tekan *📝 Isi keputusan* pada papan anda (atau imbas QR papan)', '• Selepas setiap game, tekan nama pemenang game', `• Masukkan nama anda dan *PIN acara: ${pin}*`,
+  const L = [`⚪ *${t.name}*`];
+  if (c.short) L.push(`_${c.short}_`);
+  L.push('━━━━━━━━━━━━━━');
+  if (when) L.push('📅 ' + when);
+  if (where) L.push('📍 ' + where);
+  L.push(`🎯 ${E.isMixer(t) ? 'Regu bertukar' : team ? E.teamWord(t) : ENTRY[t.entryMode]} · ${f.label.replace(/ \(.*\)/, '')}`);
+  if (t.hcMode === 'manual') L.push('⚖️ Handicap'); else if (t.handicap && S) L.push(`⚖️ Handicap ${S.name}`);
+  if (t.regFee) L.push(`💰 Yuran: ${t.regFee}`);
+  if (prizes.length) { L.push('🏆 Hadiah:'); prizes.forEach((p, i) => L.push(`   ${medal[i] || '🏅'} ${p}`)); }
+  if (t.regNote) L.push(`📝 ${t.regNote.replace(/\n+/g, '\n   ')}`);
+  L.push('');
+  if (regLive(t)) L.push(`👉 *Daftar di sini:*\n${location.origin}${location.pathname}#/daftar/${t.id}`, '');
+  L.push(`🔗 *Portal pertandingan:*\n${url}`, '',
+    '📲 *Pasang app di skrin utama*', '• Android (Chrome): menu ⋮ → *Install app* / *Add to Home screen*', '• iPhone (Safari): butang *Kongsi* ⬆️ → *Add to Home Screen*', '_Lebih mudah dibuka, dan wajib untuk notifikasi di iPhone._', '',
+    '👤 *1. Kenal pasti diri anda*', 'Buka tab 🟢 *Langsung* → tekan *👤 Saya* → pilih nama anda. Status dipaparkan di atas skrin:',
+    '🔴 *Bermain sekarang*: terus ke papan yang dinyatakan', ...(t.noUmp ? [] : ['🟣 *Pengadil*: pergi ke papan itu dan isi keputusan']), '🟡 *Bersedia*: anda seterusnya', '⏳ *Menunggu / rehat*', '',
+    '🔔 *2. Hidupkan notifikasi*', 'Selepas pilih nama, tekan 🔔 → *Allow / Benarkan*. Telefon berbunyi bila tiba giliran anda' + (t.noUmp ? '' : ' bermain atau mengadil') + ', beserta nombor papan.',
+    '🧪 *Uji:* tekan butang di penjuru kanan atas (*Log masuk*) → *🧪 Uji notifikasi push*. Jika notifikasi ujian tidak muncul: Tetapan telefon → Notifikasi → benarkan Chrome / Carrom.', '',
+    t.noUmp ? '📝 *3. Isi keputusan (pemain)*' : '📝 *3. Jika anda pengadil*', '• Tab Langsung → tekan *📝 Isi keputusan* pada papan anda (atau imbas QR papan)', '• Selepas setiap game, tekan nama pemenang game',
+    t.noPin ? '• Masukkan nama anda (tiada PIN diperlukan)' : pin && pin !== '-' && pin !== '____' ? `• Masukkan nama anda dan *PIN acara: ${pin}*` : '• Masukkan nama anda dan *PIN acara* (dari penganjur)',
     ...(team && t.handicap ? ['• Pilih pemain bagi setiap perlawanan *sebelum* mula (supaya handicap dikira)'] : []),
     '• Tekan *📤 Hantar keputusan*. Penganjur akan sahkan.', '',
-    '📌 Papan tidak tetap. Jika papan lain kosong lebih awal, perlawanan anda mungkin dipindah. Sentiasa semak tab Langsung.',
-    '⚠️ PIN untuk peserta pertandingan ini sahaja. Jangan kongsi di luar group.'].join('\n').replace(/\n{3,}/g, '\n\n');
+    '📌 Papan tidak tetap. Sentiasa semak tab Langsung.');
+  if (!t.noPin && pin && /^\d{4,8}$/.test(pin)) L.push('⚠️ PIN untuk peserta pertandingan ini sahaja. Jangan kongsi di luar group.');
+  return L.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 // Mesej WhatsApp pendaftaran: butiran acara + senarai peserta bernombor + pautan daftar
 const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
@@ -2152,7 +2171,7 @@ function wirePosterAdmin(t) {
   if (del) del.onclick = async () => { if (!confirm('Buang poster sendiri? Poster automatik akan digunakan semula.')) return; await cloud.delPoster(t.id).catch(e => toast('Gagal: ' + (e.code || e.message))); };
 }
 // Kongsi terus poster (sendiri, atau gaya dikunci / gaya pertama) bersama mesej pendaftaran sebagai kapsyen
-async function sharePosterWA(t, btn) {
+async function sharePosterWA(t, btn, text) {
   const lab = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Menyediakan poster…'; }
   try {
     const m = await import('./reg-poster.js'), own = posterOf(t), nm = (t.name || 'pertandingan').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
@@ -2162,8 +2181,9 @@ async function sharePosterWA(t, btn) {
       const K = await import('./poster-kit.js'), CP = await import('./carrom-poster.js'), st = CP.STYLES[posterLock(t)] ? posterLock(t) : CP.STYLE_KEYS[0];
       blob = await K.withSponsors(await CP.makeCarromPoster(regPosterData(t), st), sponsorsOf(t)); name = `Poster-${nm}.png`;
     }
-    const r = await m.shareBlob(blob, name, t.name, waText(t));
-    if (r === 'download') { try { await navigator.clipboard.writeText(waText(t)); } catch {} toast('Poster dimuat turun & mesej disalin. Buka WhatsApp, lampirkan poster dan tampal mesej.', 6000); }
+    const msg = text || waText(t);
+    const r = await m.shareBlob(blob, name, t.name, msg);
+    if (r === 'download') { try { await navigator.clipboard.writeText(msg); } catch {} toast('Poster dimuat turun & mesej disalin. Buka WhatsApp, lampirkan poster dan tampal mesej.', 6000); }
   } catch (e) { toast('Gagal: ' + (e.message || e), 4000); }
   finally { if (btn) { btn.disabled = false; btn.innerHTML = lab; } }
 }
@@ -2207,10 +2227,13 @@ async function showRegPoster(t, auto = false, combo = null) {
     document.getElementById('rpShare').onclick = async () => { const r = await m.shareBlob(blob, name, t.name, waText(t)); if (r === 'download') toast('Poster dimuat turun ke telefon'); };
   } catch (e) { document.getElementById('rpBox').innerHTML = `<p>Gagal menjana poster: ${esc(e.message || String(e))}</p>`; }
 }
+// Tab Pemain penganjur: mesej acara gabungan (tanpa senarai peserta); halaman /daftar: mesej pendaftaran
+const shareTxt = t => (_shareEv ? eventMessage(t, _evPin) : waText(t));
+let _shareEv = false, _evPin = '';
 function shareRow(t) {
   return `<div class="share-row"><span class="muted small">🔗 Kongsi:</span>
     <button type="button" class="pill-btn small" style="background:#25d366;color:#fff" data-share="wapost">🖼️ WhatsApp + poster</button>
-    <a class="pill-btn small light" target="_blank" rel="noopener" href="${waLink(waText(t))}">💬 Teks sahaja</a>
+    <a class="pill-btn small light" target="_blank" rel="noopener" href="${waLink(shareTxt(t))}" data-share-txt="1">💬 Teks sahaja</a>
     <button type="button" class="pill-btn light small" data-share="msg">📋 Salin mesej</button>
     <button type="button" class="pill-btn light small" data-share="copy">🔗 Salin pautan</button>
     <button type="button" class="pill-btn light small" data-share="preview">👁️ Lihat mesej</button>
@@ -2222,8 +2245,8 @@ function wireShare(t) {
   $app.querySelectorAll('[data-share]').forEach(b => (b.onclick = async () => {
     const k = b.dataset.share;
     if (k === 'poster') return showRegPoster(t);
-    if (k === 'wapost') return sharePosterWA(t, b);   // terus ke senarai kongsi: poster + mesej sebagai kapsyen
-    const txt = k === 'copy' ? shareUrl(t) : waText(t);
+    if (k === 'wapost') return sharePosterWA(t, b, shareTxt(t));   // terus ke senarai kongsi: poster + mesej sebagai kapsyen
+    const txt = k === 'copy' ? shareUrl(t) : shareTxt(t);
     if (k === 'preview') {
       const md = document.getElementById('modal');
       md.innerHTML = `<div class="sheet"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Mesej WhatsApp</h3><button class="pill-btn light small" id="mx">✕</button></div>
@@ -2401,6 +2424,7 @@ function condTags(t) {
 }
 // ---------- Halaman pendaftaran berasingan: #/daftar/<id> ----------
 function viewDaftar(t) {
+  _shareEv = false;
   const c = clubOf(t), f = E.SET_FORMATS, S = E.schemeOf(t);
   if (!store.isCloud(t.id)) { $app.innerHTML = '<div class="card"><p class="muted">Pendaftaran hanya untuk pertandingan di awan.</p></div>'; return; }
   cloud.watchRegistrations(t.id);
@@ -2466,6 +2490,8 @@ function viewDaftar(t) {
 function viewPemain(t) {
   if (!canAdmin(t)) return viewParticipants(t);   // peserta/penonton/pengesah: senarai, maklumat & peraturan sahaja
   viewSetupCore(t, 'pemain');
+  _shareEv = true;
+  if (store.isCloud(t.id) && !t.noPin) cloud.getPin(t.id).then(p => { _evPin = p || ''; const a = $app.querySelector('[data-share-txt]'); if (a) a.href = waLink(shareTxt(t)); }).catch(() => {});
   const rc = regCard(t);
   if (rc) { const h = $app.querySelector('.h-big'); h ? h.insertAdjacentHTML('afterend', rc) : $app.insertAdjacentHTML('afterbegin', rc); wireReg(t); }
   const lc = levelsCard(t);
@@ -3403,8 +3429,162 @@ document.addEventListener('keydown', e => { if (!document.body.classList.contain
 
 // ---------- Jadual (ringkas, ikut portal) ----------
 let jdSel = null, jdSes = '';
+// Teks pihak (nama / label slot), papan & pengadil untuk jadual dikongsi
+const sideTxt = (t, m, k) => { const id = m[k]; return id === 'BYE' ? 'BYE' : id ? E.pname(t, id) : E.placeholderLabel(E.waitSrc(t, m, k)) || 'Menunggu'; };
+const tableTxt = (t, m) => String(m.table || '').replace(/ \(.*\)/, '') || '—';
+function umpLine(t, m, U) { if (t.noUmp) return ''; const u = LV.umpireOf(t, m, U); return u ? `Pengadil: ${E.pname(t, u)}` : ''; }
+// 💬 Ringkasan jadual (teks) untuk group WhatsApp
+function scheduleMessage(t) {
+  const d = t.date ? new Date(t.date + 'T00:00') : null;
+  const when = [d && !isNaN(d) ? `${HARI[d.getDay()]}, ${fmtDate(t.date)}` : ''].filter(Boolean).join(' · ');
+  const where = t.venue === 'X' ? t.venueName || '' : E.VENUES[t.venue] || '';
+  const U = LV.umpirePlan(t);
+  const L = [`⚪ *${t.name}*`, '*JADUAL PERLAWANAN*', [when && '📅 ' + when, where && '📍 ' + where].filter(Boolean).join('\n'), ''];
+  if (E.usesDraw(t) && t.participants.length && !E.isMixer(t)) { L.push(`👥 *Senarai ${UNIT(t).toLowerCase()}*`); t.participants.forEach(p => L.push(`• ${p.name}: ${(p.members || []).join(', ')}`)); L.push(''); }
+  if (t.groups.length > 1) { t.groups.forEach(g => L.push(`*Kumpulan ${g.name}:* ${g.members.map(id => E.pname(t, id)).join(', ')}`)); L.push(''); }
+  const ms = t.matches.filter(m => m.status !== 'bye' && m.a !== 'BYE' && m.b !== 'BYE' && m.session)
+    .sort((x, y) => x.session - y.session || String(x.table || '').localeCompare(String(y.table || ''), 'ms', { numeric: true }));
+  let ss = null, ko = false;
+  for (const m of ms) {
+    if (m.stage !== 'group' && !ko) { ko = true; L.push('', '⚔️ *KALAH MATI*'); }
+    if (m.session !== ss) { ss = m.session; L.push(`\n🕘 *Sesi ${ss}*`); }
+    const ul = umpLine(t, m, U), lbl = m.stage === 'group' ? (t.groups.length > 1 ? `Kump ${m.group}` : '') : E.stageLabel(t, m);
+    L.push(`${E.matchCode(m) || ''} · ${tableTxt(t, m)}${lbl ? ' · ' + lbl : ''}\n   ${sideTxt(t, m, 'a')} lwn ${sideTxt(t, m, 'b')}${m.status === 'done' ? ' ✅' : ''}${ul ? `\n   _${ul}_` : ''}`);
+  }
+  L.push('', '📌 Papan ialah anggaran. Ikut tab 🟢 Langsung untuk papan sebenar.', `🔗 ${appUrl(`t/${t.id}/langsung`)}`);
+  return L.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+// 🖼️ Gambar jadual (untuk group WhatsApp): ikut sesi, meja berpasangan, pengadil
+async function scheduleImage(t) {
+    const md = document.getElementById('modal');
+  md.innerHTML = '<div class="sheet"><p class="muted">Menyediakan gambar…</p></div>'; md.hidden = false;
+  try { await document.fonts.ready; } catch {}
+  const logos = await Promise.all(clubOf(t).logos.map(src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; })));
+  const U = LV.umpirePlan(t);
+  const ms = t.matches.filter(m => m.status !== 'bye' && m.a !== 'BYE' && m.b !== 'BYE' && m.session)
+    .sort((x, y) => x.session - y.session || String(x.table || '').localeCompare(String(y.table || ''), 'ms', { numeric: true }));
+  const rows = []; let ss = null, ko = false;
+  for (const m of ms) {
+    if (m.stage !== 'group' && !ko) { ko = true; rows.push({ k: 'ko' }); }
+    if (m.session !== ss) { ss = m.session; rows.push({ k: 's', s: ss }); }
+    rows.push({ k: 'm', m });
+  }
+  const W = 1080, F = 'Outfit, system-ui, sans-serif', RH = { s: 58, m: 78, ko: 64 };
+  const H = 210 + rows.reduce((a, r) => a + RH[r.k], 0) + 110;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const fit = (s, w) => { if (c.measureText(s).width <= w) return s; while (s.length > 1 && c.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0f1d3a'; c.fillRect(0, 0, W, 180); c.fillStyle = '#ff7a1a'; c.fillRect(0, 180, W, 6);
+  let lx = 30;
+  for (const lg of logos.filter(Boolean)) {
+    c.fillStyle = '#fff'; rr(lx, 30, 120, 120, 16); c.fill();
+    const k = Math.min(104 / lg.width, 104 / lg.height); c.drawImage(lg, lx + (120 - lg.width * k) / 2, 30 + (120 - lg.height * k) / 2, lg.width * k, lg.height * k); lx += 134;
+  }
+  const tx = lx + 12, d = t.date ? new Date(t.date + 'T00:00') : null;
+  c.fillStyle = '#fff'; c.font = `800 44px ${F}`; c.fillText('Jadual Perlawanan', tx, 78);
+  c.font = `600 28px ${F}`; c.fillText(fit(t.name, W - tx - 30), tx, 118);
+  const where = t.venue === 'X' ? t.venueName || '' : E.VENUES[t.venue] || '';
+  c.font = `400 21px ${F}`; c.fillStyle = '#c9d3e6'; c.fillText(fit([d && !isNaN(d) ? `${HARI[d.getDay()]}, ${fmtDate(t.date)}` : '', where].filter(Boolean).join(' · '), W - tx - 30), tx, 154);
+  let y = 206;   // tanpa masa: susunan sesi sahaja
+  c.fillStyle = '#fff'; rr(24, y, W - 48, H - y - 90, 20); c.fill();
+  y += 8;
+  for (const r of rows) {
+    if (r.k === 'ko') {
+      c.fillStyle = '#0f1d3a'; rr(40, y + 12, W - 80, 44, 12); c.fill();
+      c.fillStyle = '#ffb02e'; c.font = `800 24px ${F}`; c.fillText('⚔  KALAH MATI', 60, y + 42);
+    } else if (r.k === 's') {
+      c.fillStyle = '#ff7a1a'; c.font = `800 26px ${F}`; c.fillText(`Sesi ${r.s}`, 52, y + 40);
+      c.fillStyle = '#eceef3'; c.fillRect(52, y + 52, W - 104, 2);
+    } else {
+      const m = r.m, ul = umpLine(t, m, U);
+      const lbl = m.stage === 'group' ? (t.groups.length > 1 ? `Kumpulan ${m.group}` : '') : E.roundName(t, m.bracket === 'p3' ? 'p3' : m.stage, m.round);
+      c.fillStyle = '#e8edf7'; rr(52, y + 12, 78, 40, 10); c.fill();
+      c.fillStyle = '#1d4ed8'; c.textAlign = 'center'; c.font = `800 22px ${F}`; c.fillText(E.matchCode(m) || '', 91, y + 40); c.textAlign = 'left';
+      c.fillStyle = '#1b2236'; c.font = `700 27px ${F}`;
+      const vs = `${sideTxt(t, m, 'a')}  lwn  ${sideTxt(t, m, 'b')}`;
+      c.fillText(fit(vs, 560), 150, y + 41);
+      c.fillStyle = '#0f1d3a'; c.font = `800 22px ${F}`; c.textAlign = 'right'; c.fillText(tableTxt(t, m), W - 52, y + 40); c.textAlign = 'left';
+      c.fillStyle = '#7a8193'; c.font = `500 19px ${F}`;
+      c.fillText(fit([lbl, ul].filter(Boolean).join('  ·  '), W - 220), 150, y + 68);
+      if (m.status === 'done') { c.fillStyle = '#16a34a'; c.font = `800 19px ${F}`; c.textAlign = 'right'; c.fillText('✓ Tamat', W - 52, y + 68); c.textAlign = 'left'; }
+    }
+    y += RH[r.k];
+  }
+  c.fillStyle = '#5b6375'; c.font = `500 19px ${F}`; c.fillText('Papan ialah anggaran. Ikut tab Langsung dalam portal untuk papan sebenar.', 30, H - 52);
+  c.fillStyle = '#8a8f99'; c.font = `400 17px ${F}`; c.fillText('Dijana oleh Carrom Portal · ' + appUrl(`t/${t.id}/langsung`).replace(/^https?:\/\//, ''), 30, H - 24);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  const file = new File([blob], `jadual-${(t.name || 'pertandingan').replace(/[^\w-]+/g, '-').slice(0, 40)}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  md.innerHTML = `<div class="sheet"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🖼️ Gambar jadual</h3><button class="pill-btn light small" id="sjX">✕</button></div>
+    <img src="${url}" alt="Gambar jadual" style="width:100%;border-radius:12px;margin-top:10px">
+    <div class="row" style="gap:6px;margin-top:10px">${canShare ? '<button class="pill-btn small" style="background:#25d366;color:#fff" id="sjSh">📲 Kongsi ke WhatsApp</button>' : ''}<a class="pill-btn light small" href="${url}" download="${file.name}">⬇️ Muat turun</a></div>
+    ${canShare ? '' : '<p class="muted small" style="margin:6px 0 0">Muat turun gambar, kemudian hantar dalam group WhatsApp.</p>'}</div>`;
+  md.onclick = ev => { if (ev.target === md || ev.target.id === 'sjX') { md.hidden = true; md.innerHTML = ''; } };
+  const sh = document.getElementById('sjSh'); if (sh) sh.onclick = () => navigator.share({ files: [file], title: t.name, text: `Jadual · ${t.name}\n${appUrl(`t/${t.id}/langsung`)}` }).catch(() => {});
+}
+// 🖼️ Gambar keputusan undian (trio/regu + kumpulan) untuk dikongsi ke group WhatsApp
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dimg]'); if (!b || !_cur) return;
+  e.preventDefault(); const t = load(_cur); if (t) drawResultImage(t);
+});
+async function drawResultImage(t) {
+  const md = document.getElementById('modal');
+  md.innerHTML = '<div class="sheet"><p class="muted">Menyediakan gambar…</p></div>'; md.hidden = false;
+  try { await document.fonts.ready; } catch {}
+  const logos = await Promise.all(clubOf(t).logos.map(src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; })));
+  const W = 1080, F = 'Outfit, system-ui, sans-serif', team = E.usesDraw(t) && !E.isMixer(t);
+  const G = t.groups.length && t.format !== 'rr' ? t.groups : [{ name: '', members: t.participants.map(p => p.id) }];
+  const cols = G.length > 1 ? 2 : 1, cw = (W - 60 - (cols - 1) * 20) / cols, rowH = team ? 76 : 62;
+  const cardH = g => 70 + rowH * g.members.length + 14;
+  const lines = []; for (let i = 0; i < G.length; i += cols) lines.push(G.slice(i, i + cols));
+  const H = 210 + lines.reduce((a, l) => a + Math.max(...l.map(cardH)) + 20, 0) + 60;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const fit = (s, w) => { if (c.measureText(s).width <= w) return s; while (s.length > 1 && c.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0f1d3a'; c.fillRect(0, 0, W, 180); c.fillStyle = '#ff7a1a'; c.fillRect(0, 180, W, 6);
+  let lx = 30;
+  for (const lg of logos.filter(Boolean)) {
+    c.fillStyle = '#fff'; rr(lx, 30, 120, 120, 16); c.fill();
+    const k = Math.min(104 / lg.width, 104 / lg.height); c.drawImage(lg, lx + (120 - lg.width * k) / 2, 30 + (120 - lg.height * k) / 2, lg.width * k, lg.height * k); lx += 134;
+  }
+  const tx = lx + 12;
+  c.fillStyle = '#fff'; c.font = `800 44px ${F}`; c.fillText(team && t.groups.length > 1 ? `Undian ${UNIT(t)} & Kumpulan` : team ? `Undian ${UNIT(t)}` : 'Undian Kumpulan', tx, 78);
+  c.font = `600 28px ${F}`; c.fillText(fit(t.name, W - tx - 30), tx, 118);
+  c.font = `400 21px ${F}`; c.fillStyle = '#c9d3e6'; c.fillText(fit([t.date ? fmtDate(t.date) : '', clubOf(t).short].filter(Boolean).join(' · '), W - tx - 30), tx, 154);
+  const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  let y = 210;
+  for (const l of lines) {
+    l.forEach((g, ci) => {
+      const x = 30 + ci * (cw + 20);
+      c.fillStyle = '#fff'; rr(x, y, cw, cardH(g), 18); c.fill();
+      c.fillStyle = '#0f1d3a'; c.font = `800 30px ${F}`; c.fillText(g.name ? `Kumpulan ${g.name}` : `Senarai ${UNIT(t)}`, x + 22, y + 48);
+      g.members.forEach((id, i) => {
+        const p = E.pobj(t, id) || { name: E.pname(t, id), members: [] }, ry = y + 70 + i * rowH;
+        if (i) { c.fillStyle = '#eceef3'; c.fillRect(x + 20, ry - 2, cw - 40, 2); }
+        const tag = E.isTeam(t) || E.usesDraw(t) ? ((p.name.match(/\d+/) || [i + 1])[0]) : String(i + 1);
+        c.fillStyle = avColor(p.name); rr(x + 20, ry + 10, 48, 48, 12); c.fill();
+        c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `800 ${tag.length > 2 ? 18 : 21}px ${F}`; c.fillText(tag, x + 44, ry + 42); c.textAlign = 'left';
+        c.fillStyle = '#1b2236'; c.font = `800 24px ${F}`; c.fillText(fit(p.name, cw - 110), x + 82, team ? ry + 32 : ry + 42);
+        if (team && (p.members || []).length) { c.fillStyle = '#5b6375'; c.font = `500 19px ${F}`; c.fillText(fit(p.members.join(' · '), cw - 110), x + 82, ry + 60); }
+      });
+    });
+    y += Math.max(...l.map(cardH)) + 20;
+  }
+  c.fillStyle = '#8a8f99'; c.font = `400 17px ${F}`; c.fillText('Dijana oleh Carrom Portal · ' + appUrl(`t/${t.id}`).replace(/^https?:\/\//, ''), 30, H - 26);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  const file = new File([blob], `undian-${(t.name || 'pertandingan').replace(/[^\w-]+/g, '-').slice(0, 40)}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  md.innerHTML = `<div class="sheet"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🖼️ Gambar undian</h3><button class="pill-btn light small" id="diX">✕</button></div>
+    <img src="${url}" alt="Gambar undian" style="width:100%;border-radius:12px;margin-top:10px">
+    <div class="row" style="gap:6px;margin-top:10px">${canShare ? '<button class="pill-btn small" style="background:#25d366;color:#fff" id="diSh">📲 Kongsi ke WhatsApp</button>' : ''}<a class="pill-btn light small" href="${url}" download="${file.name}">⬇️ Muat turun</a></div>
+    ${canShare ? '' : '<p class="muted small" style="margin:6px 0 0">Muat turun gambar, kemudian hantar dalam group WhatsApp.</p>'}</div>`;
+  md.onclick = ev => { if (ev.target === md || ev.target.id === 'diX') { md.hidden = true; md.innerHTML = ''; } };
+  const sh = document.getElementById('diSh'); if (sh) sh.onclick = () => navigator.share({ files: [file], title: t.name, text: `Keputusan undian · ${t.name}` }).catch(() => {});
+}
 function viewJadual(t) {
-  const head = section('Jadual', 'Jadual Perlawanan') + (canEdit(t) && t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px"><a class="pill-btn light small" href="#/t/${t.id}/kadskor">🖨️ Kad keputusan bercetak</a></div>` : '');
+  const head = section('Jadual', 'Jadual Perlawanan') + (t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px;gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn small" style="background:#25d366;color:#fff" id="jdWa">🖼️ Gambar jadual (WhatsApp)</button><button type="button" class="pill-btn light small" id="jdCp">📋 Salin teks</button>${canEdit(t) ? `<a class="pill-btn light small" href="#/t/${t.id}/kadskor">🖨️ Kad keputusan bercetak</a>` : ''}</div>` : '');
   const mxHead = E.isMixer(t) && t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px"><button class="pill-btn orange small" data-mxs="1"><span class="dot"></span>▶▶ Tonton undian semua sesi</button></div>` : '';
   const all = t.matches.filter(m => m.status !== 'bye' && m.a !== 'BYE' && m.b !== 'BYE');
   if (!all.length) { $app.innerHTML = head + `<div class="card"><p class="muted">Jadual belum dijana.${canAdmin(t) ? ' Jana kumpulan dan jadual di tab ⚙️ Tetapan.' : ''}</p></div>`; return; }
@@ -3431,6 +3611,9 @@ function viewJadual(t) {
         <td>${m.status === 'done' ? E.tieScore(t, r).join('-') + ' ✅' : '-'}</td></tr>`; } }).join('')}
     </tbody></table></div>
     <p class="muted small">Sesi dan papan ialah anggaran. Semasa pertandingan, ikut tab 🟢 Langsung untuk papan sebenar.${LV.mixFast(t) ? ' <b>⚡ Papan pantas aktif:</b> pasangan bagi perlawanan yang belum bermula diundi semula bila papan kosong.' : ''}</p>`;
+  { const wa = document.getElementById('jdWa'), cp = document.getElementById('jdCp');
+    if (wa) wa.onclick = () => scheduleImage(t);
+    if (cp) cp.onclick = async () => { const tx = scheduleMessage(t); try { await navigator.clipboard.writeText(tx); toast('Jadual disalin. Tampal di group WhatsApp.'); } catch { prompt('Salin jadual:', tx); } }; }
   document.getElementById('jdSel').onchange = e => { jdSel = e.target.value; viewJadual(t); };
   $app.querySelectorAll('[data-mxs]').forEach(b => (b.onclick = e => { e.stopPropagation(); playMixDraw(t, +b.dataset.mxs, true); }));
   document.getElementById('jdSes').onchange = e => { jdSes = e.target.value; viewJadual(t); };
