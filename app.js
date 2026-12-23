@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.1';
+const VERSION = 'C1.21.2';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -605,7 +605,7 @@ function viewHome() {
 }
 
 // ---------- Borang tetapan ----------
-const tbOpts = t => opt({ 0: 'Auto (1 papan / 4 peserta)', ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, String(i + 1)])) }, t.numTables);
+const tbOpts = t => opt({ 0: `Auto (1 papan / ${E.isMixer(t) ? '4 pemain' : t.entryMode === 'single' ? '2 pemain' : E.isTeam(t) ? '2 pasukan' : '2 regu'})`, ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, String(i + 1)])) }, t.numTables);
 const opt = (obj, val) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${String(val) === String(k) ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const setOpts = Object.fromEntries(Object.entries(E.SET_FORMATS).map(([k, v]) => [k, v.label]));
 const koOpts = Object.fromEntries(Object.entries(E.SET_FORMATS).filter(([, v]) => !v.full).map(([k, v]) => [k, v.label]));   // 2 game (seri) untuk kumpulan sahaja

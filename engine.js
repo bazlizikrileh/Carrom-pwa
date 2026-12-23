@@ -45,7 +45,7 @@ export const HC_MAX = 10;
 // ---------- Papan ----------
 export const VENUES = { X: 'Lain-lain' };
 // Auto: satu papan bagi setiap ~4 unit (papan carrom kecil, boleh banyak), sekurang-kurangnya 2, maksimum 40
-export const numTablesOf = t => Number(t.numTables) || (isMixer(t) ? Math.max(1, Math.min(40, Math.floor((t.individuals || []).length / 4))) : Math.max(2, Math.min(40, Math.ceil(t.participants.length / 4))));
+export const numTablesOf = t => Number(t.numTables) || (isMixer(t) ? Math.max(1, Math.min(40, Math.floor((t.individuals || []).length / 4))) : Math.max(1, Math.min(40, Math.floor(t.participants.length / 2))));   // 1 papan = 1 perlawanan (2 pemain single / 2 regu)
 export function tablesOf(t) {
   const n = numTablesOf(t);
   return Array.from({ length: n }, (_, i) => {
