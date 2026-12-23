@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.7';
+const VERSION = 'C1.21.8';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -449,12 +449,13 @@ function playGroupDraw(t) {
   const lv = t.grpDraw === 'lv' && E.schemeOf(t), seq = [];
   // Undian imbang: setiap pusingan, setiap kumpulan menerima seorang (giliran kumpulan rawak); nama dalam kumpulan
   // didedahkan dalam susunan rawak, jadi tahap bercampur dalam setiap pusingan
-  if (lv) G.forEach((g, gi) => shuffleSeq(g.members).forEach((id, r) => seq.push({ box: gi, slot: r, name: E.pname(t, id), head: 'KAD DICABUT' })));
+  // pusingan r mendedahkan ahli pada kedudukan rawak perm[r] → nama masuk ke slot rawak (A4 dahulu, kemudian A1…)
+  if (lv) G.forEach((g, gi) => shuffleSeq(g.members.map((_, k) => k)).forEach((k, r) => seq.push({ box: gi, slot: k, rnd: r, name: E.pname(t, g.members[k]), head: 'KAD DICABUT' })));
   else G.forEach((g, gi) => g.members.forEach((id, r) => seq.push({ box: gi, slot: r, name: E.pname(t, id), head: 'KAD DICABUT' })));
   playDeal({
     title: 'Cabutan Kumpulan', subtitle: subtitleOf(t), logos: clubOf(t).logos,
     intro: lv ? '<small>Undian imbang ikut tahap: setiap kumpulan menerima bilangan pemain setiap tahap yang hampir sama. Setiap pusingan, setiap kumpulan menerima seorang pemain secara rawak.</small>' : '<small>Semua nama dimasukkan ke dalam satu dek kad dan dikocok. Kad dicabut satu persatu secara rawak — setiap kumpulan diisi seorang dahulu sebelum pusingan seterusnya; tempat setiap nama hanya diketahui bila kad masuk.</small>',
-    boxes: G.map(g => ({ label: `Kumpulan ${g.name}`, slots: g.members.length, slotLabels: g.members.map((_, r) => g.name + (r + 1)) })), seq: roundSeq(seq), hideTo: true, speed: 900, sound: true, music: true, scene: true,
+    boxes: G.map(g => ({ label: `Kumpulan ${g.name}`, slots: g.members.length, slotLabels: g.members.map((_, r) => g.name + (r + 1)) })), seq: lv ? roundSeq(seq.map(x => ({ ...x, slot: x.rnd, at: x.slot }))).map(({ at, rnd, ...x }) => ({ ...x, slot: at })) : roundSeq(seq), hideTo: true, speed: 900, sound: true, music: true, scene: true,
   });
 }
 function playUnitDraw(t) {
