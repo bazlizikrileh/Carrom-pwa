@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.22.4';
+const VERSION = 'C1.22.5';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -903,6 +903,7 @@ function viewSetupCore(t, part = 'tetapan') {
     ${canAdmin(t) ? backupCard(t) : ''}
     ${store.isCloud(t.id) ? `<div class="card"><div class="section-title" style="margin-top:0">PIN pengadil &amp; peserta</div>
       <p class="muted small">Kongsi dengan peserta. Skor yang dihantar perlu disahkan penganjur.</p>
+      <label class="check" style="margin:0 0 8px"><input type="checkbox" id="noPinChk" ${t.noPin ? 'checked' : ''}> <span>🔓 <b>Tanpa PIN</b><br><small class="muted">Sesiapa yang buka portal boleh isi/jaga keputusan dan hantar dengan nama sahaja. Lebih mudah untuk acara kelab; keputusan yang dihantar masih perlu disahkan penganjur.</small></span></label>
       <div class="row"><input id="pin" inputmode="numeric" maxlength="8" placeholder="cth. 2468" style="max-width:160px;font-family:var(--mono);font-size:18px">
       <button class="pill-btn brand small" id="savePin">Simpan PIN</button><button class="pill-btn light small" id="genPin">Jana rawak</button></div>
       <p class="muted small" id="pinMsg"></p>
@@ -945,7 +946,8 @@ function viewSetupCore(t, part = 'tetapan') {
   if (pinIn) {
     cloud.getPin(t.id).then(p => { if (document.activeElement !== pinIn) pinIn.value = p || ''; document.getElementById('pinMsg').textContent = p ? `PIN semasa: ${p}` : 'Belum ada PIN — pengadil belum boleh menghantar skor.'; }).catch(() => {});
     document.getElementById('genPin').onclick = () => { pinIn.value = String(Math.floor(100000 + Math.random() * 900000)); /* 6 digit: sukar diteka */ toast('Tekan "Simpan PIN" untuk guna PIN ini'); };
-    const pinNow = async () => { const v = pinIn.value.trim(), cur = await cloud.getPin(t.id).catch(() => '');
+    document.getElementById('noPinChk').onchange = e => { t.noPin = e.target.checked; save(t); toast(t.noPin ? '🔓 Tanpa PIN: pengadil/pemain hanya perlu isi nama' : '🔒 PIN acara diperlukan semula', 3500); };
+    const pinNow = async () => { if (t.noPin) return '-'; const v = pinIn.value.trim(), cur = await cloud.getPin(t.id).catch(() => '');
       if (!/^\d{4,8}$/.test(v)) { toast('Jana atau isi PIN dahulu'); return ''; }
       if (v !== cur) { if (!confirm(`PIN ${v} belum disimpan. Simpan sekarang dan kongsi?`)) return ''; await cloud.setPin(t.id, v); document.getElementById('pinMsg').textContent = `✅ PIN disimpan: ${v}`; }
       return v; };
@@ -1381,7 +1383,7 @@ function viewMatch(t, mid) {
       <div class="grid2">
         <div><label>Nama anda</label><input id="sbBy" value="${esc(ls.get('carrom:myname') || '')}" placeholder="cth. Hatta"></div>
         <div><label>Anda sebagai</label><select id="sbRole">${opt({ pengadil: 'Pengadil', pemain: 'Pemain' }, ls.get('carrom:myrole') || (m.stage === 'group' ? 'pengadil' : 'pemain'))}</select></div>
-        <div><label>PIN acara</label><input id="sbPin" inputmode="numeric" value="${esc(ls.get('carrom:pin:' + t.id) || '')}" placeholder="dari penganjur" style="font-family:var(--mono)"></div>
+        ${t.noPin ? '<input id="sbPin" type="hidden" value="">' : ''}<div${t.noPin ? ' hidden' : ''}><label>PIN acara</label><input id="sb${t.noPin ? 'PinX' : 'Pin'}" inputmode="numeric" value="${esc(ls.get('carrom:pin:' + t.id) || '')}" placeholder="dari penganjur" style="font-family:var(--mono)"></div>
       </div>
       <div class="btn-stack" style="margin-top:12px">
         <button class="pill-btn orange" id="send"><span class="dot"></span>📤 Hantar keputusan</button>
@@ -1441,9 +1443,12 @@ function viewMatch(t, mid) {
     _lsTimer = setTimeout(async () => {
       try {
         if (!edit) {   // pengadil: tuntut kebenaran penjaga skor dengan PIN acara (sekali sahaja)
-          const pin = ((document.getElementById('sbPin') || {}).value || ls.get('carrom:pin:' + t.id) || '').trim();
-          if (!pin) { toast('Masukkan PIN acara (di bawah) supaya keputusan dipapar terus di Langsung & Mod TV', 4000); return; }
-          if (ls.get('carrom:scorer:' + t.id) !== pin) { await cloud.claimScorer(t.id, pin); ls.set('carrom:scorer:' + t.id, pin); ls.set('carrom:pin:' + t.id, pin); }
+          if (t.noPin) { if (ls.get('carrom:scorer:' + t.id) !== '-') { await cloud.claimScorer(t.id, ''); ls.set('carrom:scorer:' + t.id, '-'); } }
+          else {
+            const pin = ((document.getElementById('sbPin') || {}).value || ls.get('carrom:pin:' + t.id) || '').trim();
+            if (!pin) { toast('Masukkan PIN acara (di bawah) supaya keputusan dipapar terus di Langsung & Mod TV', 4000); return; }
+            if (ls.get('carrom:scorer:' + t.id) !== pin) { await cloud.claimScorer(t.id, pin); ls.set('carrom:scorer:' + t.id, pin); ls.set('carrom:pin:' + t.id, pin); }
+          }
         }
         await cloud.setLive(t.id, m.id, { rs, cur: [0, 0], ri: Math.max(0, ri), sw: false, by: ls.get('carrom:myname') || (edit ? 'Penganjur' : 'Pengadil'), tb: (() => { const o = seatOf(t, m); return `${String(m.lt || m.table || '').replace(/^Papan\s*/i, '').slice(0, 8)}|${o.wf},${o.a},${o.b}`; })() });
       } catch (e) { console.warn('live', e); toast((e.code === 'permission-denied' ? 'PIN salah / tiada kebenaran' : 'Gagal') + ' — keputusan belum dipapar langsung (' + (e.code || e.message) + ')', 5000); }
@@ -1479,8 +1484,9 @@ function viewMatch(t, mid) {
     const pin = document.getElementById('sbPin').value.trim(), by = document.getElementById('sbBy').value.trim(), role = document.getElementById('sbRole').value;
     const rs = clean(read());
     if (!rs.some(x => x.length)) return toast('Pilih pemenang sekurang-kurangnya satu game');
-    if (!pin) return toast('Masukkan PIN acara dari penganjur');
-    ls.set('carrom:pin:' + t.id, pin); ls.set('carrom:myname', by); ls.set('carrom:myrole', role);
+    if (!pin && !t.noPin) return toast('Masukkan PIN acara dari penganjur');
+    if (t.noPin && !by) return toast('Isi nama anda');
+    if (pin) ls.set('carrom:pin:' + t.id, pin); ls.set('carrom:myname', by); ls.set('carrom:myrole', role);
     send.disabled = true;
     try {
       await cloud.submitScore(t.id, { pin, matchId: m.id, a: m.a, b: m.b, rubbers: rs, lineup: readLineup(), by, role });
@@ -1978,10 +1984,10 @@ function guideHtml(t) {
         <div><span class="pg-dot" style="background:#f4b400"></span><span><b>Bersedia</b>: anda seterusnya selepas perlawanan semasa</span></div>
         <div><span class="pg-dot" style="background:#94a3b8"></span><span><b>Menunggu / rehat</b>: dipaparkan berapa perlawanan lagi</span></div></div>`)}
     ${sec('🔔', 'Hidupkan notifikasi', '<p>Tekan 🔔 selepas pilih nama. Telefon akan berbunyi bila anda perlu bermain atau menjadi pengadil, beserta nombor papan.</p>')}
-    ${sec('📝', t.noUmp ? 'Isi keputusan (pemain)' : 'Jika anda pengadil', `<p class="muted small" style="margin:0 0 4px">${t.noUmp ? 'Tiada pengadil: salah seorang pemain di papan mengisi keputusan.' : 'Pengadil: ' + reporter + '.'}</p>${steps(['Tab 🟢 Langsung → tekan <b>📝 Isi keputusan</b> pada papan anda (atau imbas QR papan). Selepas setiap game, tekan nama pemenang game', 'Masukkan nama anda dan <b>PIN acara</b> dari penganjur (sekali sahaja)',
+    ${sec('📝', t.noUmp ? 'Isi keputusan (pemain)' : 'Jika anda pengadil', `<p class="muted small" style="margin:0 0 4px">${t.noUmp ? 'Tiada pengadil: salah seorang pemain di papan mengisi keputusan.' : 'Pengadil: ' + reporter + '.'}</p>${steps(['Tab 🟢 Langsung → tekan <b>📝 Isi keputusan</b> pada papan anda (atau imbas QR papan). Selepas setiap game, tekan nama pemenang game', t.noPin ? 'Masukkan nama anda (sekali sahaja)' : 'Masukkan nama anda dan <b>PIN acara</b> dari penganjur (sekali sahaja)',
       ...(team && t.handicap ? ['Pilih pemain bagi setiap perlawanan <b>sebelum</b> mula, supaya handicap dikira'] : []),
       'Semak warna buah setiap pihak (⚪ Putih/Coklat, ⚫ Hitam) yang dipapar pada perlawanan', 'Selepas tamat, tekan nama pemenang setiap game → <b>📤 Hantar keputusan</b>'])}`)}
-    ${sec('📝', 'Isi dari tab Keputusan', steps(['Tab 📝 <b>Keputusan</b> → ketik perlawanan bertanda 🟢', 'Tekan nama pemenang setiap game (disimpan sebagai draf di telefon)', 'Masukkan <b>PIN acara</b> → tekan <b>📤 Hantar keputusan</b>']))}
+    ${sec('📝', 'Isi dari tab Keputusan', steps(['Tab 📝 <b>Keputusan</b> → ketik perlawanan bertanda 🟢', 'Tekan nama pemenang setiap game (disimpan sebagai draf di telefon)', (t.noPin ? 'Isi nama anda → tekan <b>📤 Hantar keputusan</b>' : 'Masukkan <b>PIN acara</b> → tekan <b>📤 Hantar keputusan</b>')]))}
     ${sec('✅', 'Keputusan rasmi', '<p>Keputusan menjadi rasmi selepas disahkan penganjur atau pengesah. Kedudukan, bracket dan tab Langsung dikemas kini secara automatik.</p>')}
     ${sec('📌', 'Papan tidak tetap', '<p>Jika papan lain kosong lebih awal, perlawanan anda mungkin dipindah. Sentiasa semak tab Langsung.</p>')}
   </div>`;
@@ -2547,7 +2553,7 @@ const GUIDE = {
   langsung: {
     penonton: ['Tab 🟢 Langsung menunjukkan perlawanan di setiap papan dan warna buah (⚪ Putih/Coklat, ⚫ Hitam).', 'Keputusan dikemas kini selepas disahkan penganjur.', '<b>📺 Mod TV</b> untuk skrin besar di dewan.'],
     peserta: ['Pilih nama anda di <b>👤 Saya</b>, kemudian tekan 🔔.', 'Notifikasi: 🟡 sila bersedia · 🔴 bermain sekarang · 🟣 anda pengadil, beserta nombor papan.', 'Papan tidak tetap: perlawanan diberi ke papan yang kosong dahulu.'],
-    pengadil: ['Tekan <b>📝 Isi keputusan</b> pada papan anda (tab Langsung) atau imbas QR papan.', 'Selepas setiap game, tekan nama pemenang game. Baki boleh dicatat jika mahu (➕ Catat baki).', 'Masukkan <b>PIN acara</b> sekali sahaja.', 'Tekan nama pemenang setiap game, kemudian <b>📤 Hantar keputusan</b>.', BEZA],
+    pengadil: ['Tekan <b>📝 Isi keputusan</b> pada papan anda (tab Langsung) atau imbas QR papan.', 'Selepas setiap game, tekan nama pemenang game. Baki boleh dicatat jika mahu (➕ Catat baki).', 'Masukkan nama dan <b>PIN acara</b> (jika diminta) sekali sahaja.', 'Tekan nama pemenang setiap game, kemudian <b>📤 Hantar keputusan</b>.', BEZA],
     pengesah: ['Sama seperti pengadil, tetapi keputusan yang anda simpan terus rasmi (<b>Simpan keputusan</b>).', BEZA],
     penganjur: ['<b>▶️ Agih papan kosong</b> untuk memulakan; papan seterusnya diagih sendiri bila skor disimpan.', '<b>⏸️</b> tangguh perlawanan (contoh pemain belum sampai).', '🎯 nama penjaga dan <b>🔓 Lepaskan</b> pada setiap papan.', 'Tetapan papan di bahagian bawah; <b>📺 Mod TV</b> untuk skrin besar.', BEZA],
   },
@@ -2560,7 +2566,7 @@ const GUIDE = {
   },
   keputusan: {
     penonton: ['Senarai keputusan dan skor setiap perlawanan.'],
-    peserta: ['Ketik perlawanan, tekan nama pemenang setiap game, masukkan <b>PIN acara</b>, tekan <b>📤 Hantar keputusan</b>.', 'Keputusan menjadi rasmi selepas disahkan penganjur.', BEZA],
+    peserta: ['Ketik perlawanan, tekan nama pemenang setiap game, masukkan <b>PIN acara</b> (jika diminta), tekan <b>📤 Hantar keputusan</b>.', 'Keputusan menjadi rasmi selepas disahkan penganjur.', BEZA],
     pengadil: ['Selepas perlawanan: tekan nama pemenang setiap game, kemudian hantar.', BEZA],
     pengesah: ['Skor <b>menunggu pengesahan</b> dipaparkan di atas: semak, kemudian ✓ Sahkan atau ✕ Tolak.', 'Anda juga boleh membetulkan skor terus pada kad perlawanan.', 'Perlawanan tamat: <b>📸 Kongsi kad keputusan</b>.'],
     penganjur: ['Skor <b>menunggu pengesahan</b> dipaparkan di atas: ✓ Sahkan atau ✕ Tolak.', 'Ketik perlawanan untuk membetulkan skor.', 'Perlawanan tamat: <b>📸 Kongsi kad keputusan</b> (🎲 gaya lain).'],
@@ -2667,7 +2673,7 @@ function viewQR(t) {
       </section>
       <section class="qr-pg qr-tables">${T.map(({ k, hall }) => `<div class="qr-card"><div class="qr-papan">PAPAN ${k}</div><div class="qr-hall">${esc(hall)}</div>
         <div class="qr-sm" data-qr="${esc(appUrl(`t/${t.id}/papan/${k}`))}"></div>
-        <div class="qr-who">📝 <b>Pengadil:</b> imbas untuk isi keputusan papan ini</div><div class="qr-note">Masukkan nama & PIN acara (sekali sahaja)</div></div>`).join('')}</section>
+        <div class="qr-who">📝 <b>Pengadil:</b> imbas untuk isi keputusan papan ini</div><div class="qr-note">${t.noPin ? 'Masukkan nama anda' : 'Masukkan nama & PIN acara'} (sekali sahaja)</div></div>`).join('')}</section>
     </div>`;
   import('./vendor/qrcode.js').then(({ default: qrcode }) => $app.querySelectorAll('[data-qr]').forEach(el => {
     const q = qrcode(0, 'M'); q.addData(el.dataset.qr); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
@@ -3089,7 +3095,8 @@ function viewLiveScore(t, mid0) {
   const away = i => split ? i !== only : !!m.xt && m.xt[i] != null;
   const savedDone = i => lsRubberDone(t, m, (m.rubbers[i] || {}).sets || []);
   const key = 'carrom:ls:' + lid, cloudOn = store.isCloud(t.id), edit = canEdit(t);
-  const authed = edit || !cloudOn || ls.get('carrom:scorer:' + t.id) === ls.get('carrom:pin:' + t.id) && !!ls.get('carrom:pin:' + t.id);
+  const authed = edit || !cloudOn || (t.noPin ? ls.get('carrom:scorer:' + t.id) === '-' || (!!ls.get('carrom:scorer:' + t.id) && ls.get('carrom:scorer:' + t.id) === ls.get('carrom:pin:' + t.id))
+    : ls.get('carrom:scorer:' + t.id) === ls.get('carrom:pin:' + t.id) && !!ls.get('carrom:pin:' + t.id));
   if (cloudOn) cloud.watchLive(t.id);
   const A = E.pname(t, m.a), B = E.pname(t, m.b), nR = m.rubbers.length;
   const back = `<a href="#/t/${t.id}/langsung" class="muted">← Kembali ke Langsung</a>`;
@@ -3098,18 +3105,20 @@ function viewLiveScore(t, mid0) {
   if (!authed) {
     $app.innerHTML = `${back}${eyebrow}<h2 class="h-big" style="font-size:22px">${esc(A)} <span class="muted">lwn</span> ${esc(B)}</h2>
       <div class="card"><div class="section-title" style="margin-top:0">🎯 Jadi penjaga skor</div>
-      <p class="muted small">Pengadil atau pemain perlawanan ini boleh jaga skor. Masukkan PIN acara dari penganjur. Skor yang anda tekan dipaparkan secara langsung kepada semua; keputusan akhir dihantar kepada penganjur untuk disahkan.</p>
+      <p class="muted small">Pengadil atau pemain perlawanan ini boleh jaga skor. ${t.noPin ? 'Isi nama anda.' : 'Masukkan PIN acara dari penganjur.'} Skor yang anda tekan dipaparkan secara langsung kepada semua; keputusan akhir dihantar kepada penganjur untuk disahkan.</p>
       <div class="grid2"><div><label>Nama anda</label><input id="lsBy" value="${esc(ls.get('carrom:myname') || '')}" placeholder="cth. Hatta"></div>
-      <div><label>PIN acara</label><input id="lsPin" inputmode="numeric" value="${esc(ls.get('carrom:pin:' + t.id) || '')}" style="font-family:var(--mono)"></div></div>
+      <div${t.noPin ? ' hidden' : ''}><label>PIN acara</label><input id="lsPin" inputmode="numeric" value="${esc(ls.get('carrom:pin:' + t.id) || '')}" style="font-family:var(--mono)"></div></div>
       <div class="btn-stack" style="margin-top:12px"><button class="pill-btn orange" id="lsGo"><span class="dot"></span>Mula</button></div></div>`;
     document.getElementById('lsBy').oninput = e => ls.set('carrom:myname', e.target.value.trim());
     document.getElementById('lsGo').onclick = async e => {
       const pin = document.getElementById('lsPin').value.trim(), by = document.getElementById('lsBy').value.trim();
-      if (!pin) return toast('Masukkan PIN acara');
+      if (!pin && !t.noPin) return toast('Masukkan PIN acara');
+      if (t.noPin && !by) return toast('Isi nama anda');
       e.target.disabled = true;
       try {
-        await cloud.claimScorer(t.id, pin);
-        ls.set('carrom:pin:' + t.id, pin); ls.set('carrom:scorer:' + t.id, pin); ls.set('carrom:myname', by);
+        await cloud.claimScorer(t.id, t.noPin ? '' : pin);
+        if (!t.noPin) ls.set('carrom:pin:' + t.id, pin);
+        ls.set('carrom:scorer:' + t.id, t.noPin ? '-' : pin); ls.set('carrom:myname', by);
         viewLiveScore(t, mid0);
       } catch (err) { e.target.disabled = false; toast(err.code === 'permission-denied' ? 'PIN salah. Semak dengan penganjur.' : 'Gagal: ' + (err.code || err.message), 4000); }
     };
@@ -3260,7 +3269,7 @@ function viewLiveScore(t, mid0) {
           E.planSchedule(t); LV.afterScore(t); save(t);
           toast(m.status === 'done' ? 'Keputusan disimpan' : pendAway().length || split ? `${split ? E.rubberLabel(t, only) : 'Keputusan papan ini'} disimpan · menunggu perlawanan lain` : 'Disimpan (penganjur perlu tentukan pemenang)', 3000);
         } else {
-          const pin = ls.get('carrom:pin:' + t.id), by = ls.get('carrom:myname') || '';
+          const pin = ls.get('carrom:pin:' + t.id) || '', by = ls.get('carrom:myname') || '';
           await cloud.submitScore(t.id, { pin, matchId: m.id, a: m.a, b: m.b, rubbers: rs, lineup: m.lineup || null, by, role: ((me0 => me0 && (m.a === me0 || m.b === me0 || (m.px || []).includes(me0)))(ls.get(meKey(t)))) ? 'pemain' : 'pengadil', note: split || pendAway().length ? `Papan ${split ? m.xt && m.xt[only] || '' : m.lt || ''} · ${m.rubbers.map((_, i) => i).filter(i => !away(i)).map(i => E.rubberLabel(t, i)).join(' + ')} sahaja` : '' });
           PUSH.send(['adm:' + t.id], '🔔 Skor menunggu pengesahan', `${E.matchCode(m)} · ${A} lwn ${B} · oleh ${by || '-'}`, `#/t/${t.id}/keputusan`, 'pend-' + t.id);
           ls.set('carrom:sent:' + lid, '1');
@@ -3333,7 +3342,7 @@ function viewLive(t) {
     toast('🔓 Dilepaskan');
   }));
   const smode = document.getElementById('scoreMode');
-  if (smode) smode.onclick = e => { e.preventDefault(); ls.set('carrom:scoremode:' + t.id, '1'); toast('Butang 📝 Isi keputusan dipaparkan. PIN acara diperlukan.', 3500); viewLive(t); };
+  if (smode) smode.onclick = e => { e.preventDefault(); ls.set('carrom:scoremode:' + t.id, '1'); toast(t.noPin ? 'Butang 📝 Isi keputusan dipaparkan pada setiap papan.' : 'Butang 📝 Isi keputusan dipaparkan. PIN acara diperlukan.', 3500); viewLive(t); };
   document.getElementById('meSel').onchange = async e => {
     ls.set(meKey(t), e.target.value || null); ls.set('carrom:meSet:' + t.id, '1');
     if (e.target.value && 'Notification' in window && Notification.permission === 'default' && ls.get('carrom:notif') !== '0') await askNotif();
