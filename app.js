@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.21.2';
+const VERSION = 'C1.21.3';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -854,6 +854,9 @@ function viewSetupCore(t, part = 'tetapan') {
         <div class="row" style="margin-top:10px"><button type="button" class="pill-btn light" id="saveP">Simpan senarai</button></div>`}
       ${!locked && isTest ? `<div class="test-seed"><button type="button" class="pill-btn small seed" id="seed24">👥 Isi 24 peserta (UJIAN)</button>
         <span class="muted small">${t.entryMode === 'single' ? '24 pemain' : t.entryMode === 'double' ? '12 pasangan' : '24 individu sedia untuk diundi'}</span></div>` : ''}
+      ${!locked && pastTours(t).length ? `<details class="fold sub" id="pastBox"><summary>📥 Ambil nama dari pertandingan lepas</summary>
+        <label>Pertandingan</label><select id="pastSel"><option value="">— pilih —</option>${pastTours(t).map(x => `<option value="${esc(x.id)}">${esc([x.date ? fmtDate(x.date) : '', x.name].filter(Boolean).join(' · '))} (${personsOf(x).length})</option>`).join('')}</select>
+        <div id="pastOut"></div></details>` : ''}
       ${!locked && t.format !== 'ko' && !mixer ? `<details class="fold sub"><summary>Import kumpulan yang telah diundi</summary>
         <p class="muted small">Satu kumpulan setiap baris, cth. <i>A | Azim | Dora | Alex</i></p>
         <textarea id="mgt" rows="4"></textarea>
@@ -978,6 +981,22 @@ function viewSetupCore(t, part = 'tetapan') {
   if (playU) playU.onclick = () => playUnitDraw(t);
   const playMx = document.getElementById('playMx');
   if (playMx) playMx.onclick = () => playMixDraw(t);
+  const pastSel = document.getElementById('pastSel');
+  if (pastSel) pastSel.onchange = () => {
+    const out = document.getElementById('pastOut'), x = pastTours(t).find(y => y.id === pastSel.value);
+    out.innerHTML = x ? pastPickHtml(t, x) : ''; if (!x) return;
+    document.getElementById('pastAll').onclick = () => { const B = [...out.querySelectorAll('[data-pv]:not(:disabled)')], on = !B.every(b => b.checked); B.forEach(b => (b.checked = on)); };
+    document.getElementById('pastAdd').onclick = () => {
+      const ta = document.getElementById(E.usesDraw(t) ? 'ind' : 'people'); if (!ta) return;
+      const S = E.schemeOf(t), lvName = n => { const c = E.levelOf(x, n), L = S && c && !n.includes(' & ') && E.levelInfo(t, c); return L ? ` (${L[1]})` : ''; };
+      const picked = [...out.querySelectorAll('[data-pv]:checked:not(:disabled)')].map(b => b.dataset.pv);
+      if (!picked.length) return toast('Tiada nama dipilih');
+      // regu: tahap ahli disalin terus ke t.levels (nama regu tidak boleh bawa dua tahap dalam satu baris)
+      picked.forEach(v => { const p = x.participants.find(q => q.name === v); (p && p.members && p.members.length > 1 ? p.members : []).forEach(n => { const c = E.levelOf(x, n); if (c && S && E.levelInfo(t, c) && !E.levelOf(t, n)) E.setLevel(t, n, c); }); });
+      ta.value = [ta.value.trim(), ...picked.map(n => n + lvName(n))].filter(Boolean).join('\n');
+      toast(`${picked.length} nama dimasukkan. Tekan Simpan senarai.`, 3000); ta.scrollIntoView({ block: 'center' });
+    };
+  };
   const impg = document.getElementById('impg');
   if (impg) impg.onclick = () => {
     const lines = document.getElementById('mgt').value.split('\n');
@@ -1935,15 +1954,37 @@ function rosterOf(t) {
   regs.forEach(r => { if (!have.has(key(regName(r))) && !have.has(key(r.name))) out.push({ ...r, rid: r.id }); });
   return out;
 }
+
+// ---------- Pertandingan lepas: nama & tahap ----------
+const nKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const pastTours = t => store.list().map(E.migrate).filter(x => x.id !== t.id && x.kind !== 'test' && !x.test && !TEST_RE.test(x.name || '') && personsOf(x).length)
+  .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+// Tahap terkini setiap nama (pertandingan paling baharu menang); hanya kod yang wujud dalam skim semasa
+function pastLevels(t) {
+  const M = new Map();
+  for (const x of pastTours(t).reverse()) for (const n of personsOf(x)) { const c = E.levelOf(x, n); if (c && E.levelInfo(t, c)) M.set(nKey(n), { c, from: x.name, date: x.date || '' }); }
+  return M;
+}
+function pastPickHtml(t, x) {
+  const S = E.schemeOf(t), lvT = n => { const c = E.levelOf(x, n), L = S && c && E.levelInfo(t, c); return L ? L[1] : ''; };
+  const pairs = t.entryMode === 'double' && x.entryMode === 'double';
+  const items = pairs ? x.participants.map(p => ({ v: p.name, lab: p.name, lv: (p.members || []).map(lvT).filter(Boolean).join(' + ') })) : personsOf(x).map(n => ({ v: n, lab: n, lv: lvT(n) }));
+  const have = new Set(E.usesDraw(t) ? t.individuals.map(i => nKey(i.name)) : t.participants.map(p => nKey(p.name)));
+  return `<div class="past-list">${items.map(it => `<label class="check past-it"><input type="checkbox" data-pv="${esc(it.v)}" ${have.has(nKey(it.v)) ? 'disabled' : 'checked'}><span>${esc(it.lab)}${it.lv ? ` <span class="muted small">· ${esc(it.lv)}</span>` : ''}${have.has(nKey(it.v)) ? ' <span class="muted small">(sudah ada)</span>' : ''}</span></label>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button type="button" class="pill-btn light small" id="pastAll">Pilih semua / tiada</button><button type="button" class="pill-btn brand small" id="pastAdd"><span class="dot"></span>➕ Masukkan ke senarai</button></div>
+    <p class="muted small" style="margin:6px 0 0">Nama ${S ? 'dan tahap ' : ''}dimasukkan ke kotak senarai di atas. Semak, kemudian tekan <b>Simpan senarai</b>.</p>`;
+}
 function levelsCard(t) {
   const S = E.schemeOf(t); if (!S) return '';
   const P = personsOf(t); if (!P.length) return '';
   const hcOn = !!E.HC_SCHEMES[t.hcMode];   // tahap untuk handicap, atau hanya untuk imbang regu (regu bertukar)
   const admin = canAdmin(t), missing = P.filter(n => !E.levelOf(t, n)).length;
+  const PL = admin && missing ? pastLevels(t) : new Map(), canFill = P.filter(n => !E.levelOf(t, n) && PL.has(nKey(n))).length;
   const chip = c => { const L = E.levelInfo(t, c); return L ? `<span class="lv lv-${c}">${esc(L[1])}</span>` : '<span class="lv none">—</span>'; };
   return `<details class="card fold" data-fold="lv" ${missing && admin ? 'open' : ''}><summary>🎚️ ${hcOn ? 'Tahap handicap' : 'Tahap pemain (imbang regu)'} · ${esc(S.name)}${missing ? ` <span class="role-chip">${missing} belum</span>` : ''}</summary>
     <table class="lv-tab"><tr><th></th>${S.levels.map(l => `<th>${esc(l[1])}</th>`).join('')}</tr><tr><td>Single</td>${S.levels.map(l => `<td>${l[2]}</td>`).join('')}</tr><tr><td>Double</td>${S.levels.map(l => `<td>${l[3]}</td>`).join('')}</tr></table>
     <p class="muted small">${hcOn ? `Pihak bernilai rendah mula dengan beza nilai. Double: jumlah dua ahli, maks. ${S.capD}.` : 'Tahap digunakan untuk mengimbangkan regu semasa undian (tiada mata handicap). Mod papan pantas menggunakannya serta-merta; jadual penuh perlu dijana semula selepas tahap diubah.'}</p>
+    ${canFill ? `<div class="row" style="margin:0 0 8px"><button type="button" class="pill-btn orange small" id="lvPast"><span class="dot"></span>🔄 Isi ${canFill} tahap dari pertandingan lepas</button></div>` : ''}
     <div class="lv-list">${P.map(n => `<div class="lv-row"><span>${esc(n)}</span>${admin ? `<select data-lvn="${esc(n)}">${opt({ '': '— tahap —', ...Object.fromEntries(S.levels.map(l => [l[0], `${l[1]} (S${l[2]} · D${l[3]})`])) }, E.levelOf(t, n))}</select>` : chip(E.levelOf(t, n))}</div>`).join('')}</div></details>`;
 }
 // ---------- Pautan kongsi ----------
@@ -2378,6 +2419,8 @@ function viewPemain(t) {
     const ent = document.getElementById('entries');
     ent ? ent.insertAdjacentHTML('afterend', lc) : $app.insertAdjacentHTML('beforeend', lc);
     $app.querySelectorAll('[data-lvn]').forEach(sel => (sel.onchange = () => { E.setLevel(t, sel.dataset.lvn, sel.value); save(t); toast('Tahap disimpan'); }));
+    const lp = document.getElementById('lvPast');
+    if (lp) lp.onclick = () => { const PL = pastLevels(t); let k = 0; personsOf(t).forEach(n => { if (!E.levelOf(t, n) && PL.has(nKey(n))) { E.setLevel(t, n, PL.get(nKey(n)).c); k++; } }); save(t); toast(`✅ ${k} tahap diisi dari pertandingan lepas`); render(true); };
     const d = $app.querySelector('details[data-fold=lv]'); if (d) d.ontoggle = () => {};
   }
   $app.insertAdjacentHTML('beforeend', `<details class="card fold" style="margin-top:14px"><summary>📜 Peraturan &amp; panduan peserta</summary>${rulesHtml(t)}</details>`);
