@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.20.1';
+const VERSION = 'C1.21.0';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -407,7 +407,7 @@ function renderHead(t, page) {
   const done = play.filter(m => m.status === 'done').length, pct = play.length ? Math.round(done / play.length * 100) : 0;
   const nT = E.numTablesOf(t), onT = LV.liveState(t).live.length;
   const stg = t.stage === 'setup' ? 'Persediaan' : t.stage === 'done' ? 'Tamat' : t.stage === 'group' ? (E.isMixer(t) ? 'Regu bertukar' : t.format === 'rr' ? 'Liga' : 'Kumpulan') : 'Kalah mati';
-  const sub = [c.short, fmtDate(t.date), E.isTeam(t) ? E.teamWord(t) + (t.tieFormat === 'SSD' ? ' S+S+D' : '') : ENTRY_SHORT[t.entryMode], (f.bo === 1 ? '1 game' : `Terbaik ${f.bo} game`)].filter(Boolean).map(esc).join(' · ');
+  const sub = [c.short, fmtDate(t.date), E.isTeam(t) ? E.teamWord(t) + (t.tieFormat === 'SSD' ? ' S+S+D' : '') : ENTRY_SHORT[t.entryMode], (f.full ? `${f.bo} game` : f.bo === 1 ? '1 game' : `Terbaik ${f.bo} game`)].filter(Boolean).map(esc).join(' · ');
   $head.innerHTML = `${store.isLocal(t.id) ? '<div class="hb-test">🧪 MOD UJIAN · telefon ini sahaja</div>' : ''}<div class="hb-top">${c.logos.length ? `<div class="hb-logos">${c.logos.map(src => `<img src="${esc(src)}" alt="">`).join('')}</div>` : ''}
       <div class="hb-tt"><h1>${esc(t.name)}</h1><p>${sub}<span class="hb-cl" title="${store.isCloud(t.id) ? 'Dikongsi di awan' : 'Disimpan di peranti ini sahaja'}">${store.isCloud(t.id) ? '☁️' : '📱'}</span></p></div></div>
     <div class="hb-board">
@@ -608,6 +608,7 @@ function viewHome() {
 const tbOpts = t => opt({ 0: 'Auto (1 papan / 4 peserta)', ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, String(i + 1)])) }, t.numTables);
 const opt = (obj, val) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${String(val) === String(k) ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const setOpts = Object.fromEntries(Object.entries(E.SET_FORMATS).map(([k, v]) => [k, v.label]));
+const koOpts = Object.fromEntries(Object.entries(E.SET_FORMATS).filter(([, v]) => !v.full).map(([k, v]) => [k, v.label]));   // 2 game (seri) untuk kumpulan sahaja
 
 function settingsForm(t, locked, part) {
   const all = settingsFormAll(t, locked);
@@ -636,7 +637,7 @@ function settingsFormAll(t, locked) {
     <label>Jenis acara</label><select name="entryMode" ${dis}>${opt(ENTRY, t.entryMode)}</select>
     <div data-show="team"><label>Saiz</label><select name="teamSize" ${dis}>${opt({ 3: 'Trio (3 orang)', 4: 'Kuartet (4 orang)' }, t.teamSize)}</select></div>
     <div data-show="team"><label>Setiap pertemuan</label><select name="tieFormat" ${dis}>${opt({ SSD: 'Single + Single + Double (disyorkan: sentiasa ada pemenang)', SD: 'Single + Double (1-1 → ditentukan beza game / penganjur)' }, t.tieFormat)}</select></div>
-    <div data-show="tieRule"><label>Keputusan sama (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri', next: 'Tiada seri (ikut beza game)' }, t.tieRule || 'draw')}</select></div>
+    <div data-show="tieRule"><label>Keputusan sama (kumpulan)</label><select name="tieRule">${opt({ draw: 'Seri (1 mata setiap pihak)', next: 'Tiada seri (1-1 → baki lebih banyak menang)' }, t.tieRule || 'draw')}</select></div>
     <div data-show="mixer" class="notice small" style="margin:8px 0">🔀 <b>Regu bertukar:</b> setiap pusingan pemain diundi menjadi regu baharu. Mata dikira untuk setiap individu (menang, kemudian beza set dan beza mata). Pasangan yang sama dielakkan.</div>
     <div data-show="mixer" class="grid2">
       <div><label>Bilangan pusingan</label><input name="mixRounds" type="number" min="1" max="40" value="${t.mixRounds || ''}" placeholder="Kosong = penuh (semua berpasangan sekali)" ${dis}></div>
@@ -647,7 +648,7 @@ function settingsFormAll(t, locked) {
     <div data-show="notmixer"><label>Struktur</label><select name="format" ${dis}>${opt(FORMAT, t.format)}</select></div>
     <div class="grid2">
       <div><label data-label="gf">Format kumpulan</label><select name="groupFormat">${opt(setOpts, t.groupFormat)}</select></div>
-      <div data-show="ko"><label>Format kalah mati</label><select name="koFormat">${opt(setOpts, t.koFormat)}</select></div>
+      <div data-show="ko"><label>Format kalah mati</label><select name="koFormat">${opt(koOpts, t.koFormat)}</select></div>
       <div data-show="koPool"><label>Pool kalah (looser pool)</label><select name="poolKO">${opt(POOL_KO, t.format === 'ko' && POOL_KO[t.pool] ? t.pool : '0')}</select></div>
       <div data-show="koPool"><label>Susunan pool kalah</label><select name="poolModeKO">${opt({ M: 'Ikut susunan (kalah G1 lwn kalah G2…)', U: 'Undian (selepas pusingan pertama tamat)' }, t.poolMode === 'U' ? 'U' : 'M')}</select></div>
     </div>
@@ -664,6 +665,7 @@ function settingsFormAll(t, locked) {
     <div data-show="groups">
       <div class="section-title">Kumpulan &amp; kalah mati</div>
       <div class="grid2">
+        <div><label>Undian kumpulan</label><select name="grpDraw" ${dis}>${opt({ '': 'Rawak', lv: 'Imbang ikut tahap (tahap tinggi dahulu)' }, t.grpDraw === 'lv' ? 'lv' : '')}</select></div>
         <div><label>Saiz kumpulan</label><select name="groupSize" ${dis}>${opt({ 3: 'Maks. 3', 4: 'Maks. 4', 5: 'Maks. 5', 6: 'Maks. 6' }, t.groupSize)}</select></div>
         <div><label>Bilangan kumpulan</label><select name="numGroups" ${dis}>${opt({ 0: 'Auto (ikut saiz)', ...Object.fromEntries(Array.from({ length: 23 }, (_, i) => [i + 2, String(i + 2)])) }, t.numGroups)}</select></div>
         <div><label>Tempat ke-3 terbaik layak</label><select name="bestThirds" ${dis}>${opt({ 0: 'Tiada', 2: '2 terbaik', 4: '4 terbaik', 6: '6 terbaik', 8: '8 terbaik', 12: '12 terbaik', 16: '16 terbaik' }, t.bestThirds)}</select></div>
@@ -715,7 +717,7 @@ function wireForm(form) {
     show('tieRule', (form.entryMode.value === 'team' && form.tieFormat.value === 'SSD' && Number(form.teamSize.value) >= 4) || (form.entryMode.value !== 'team' && form.groupFormat.value === 'F2'));
     show('clubLogo', ['lain', 'kroni', 'sendiri'].includes(form.clubId.value));
     show('reg', form.regOpen.checked); if (form.hcMode) { show('hcOn', form.hcMode.value === 'manual'); show('hcAny', form.hcMode.value !== 'off'); }
-    { const em = form.entryMode && form.entryMode.value, dd = em === 'double_draw' || em === 'team'; show('drawLvBox', dd); show('lvVals', (form.hcMode && form.hcMode.value === 'carrom') || (dd && form.drawLv && form.drawLv.value === 'lv') || (em === 'mixer' && form.mixLv && form.mixLv.value === 'carrom')); }
+    { const em = form.entryMode && form.entryMode.value, dd = em === 'double_draw' || em === 'team'; show('drawLvBox', dd); show('lvVals', (form.hcMode && form.hcMode.value === 'carrom') || (dd && form.drawLv && form.drawLv.value === 'lv') || (em === 'mixer' && form.mixLv && form.mixLv.value === 'carrom') || (form.grpDraw && form.grpDraw.value === 'lv')); }
     form.querySelector('[data-label="gf"]').textContent = mx ? 'Format setiap perlawanan' : f === 'rr' ? 'Format liga' : f === 'ko' ? 'Format (tidak digunakan)' : 'Format kumpulan';
     const c = CLUBS[form.clubId.value];
     form.querySelector('#clubPrev').innerHTML = c ? `${c.logos.map(src => `<span class="logo-badge"><img src="${src}" alt=""></span>`).join('')}<span class="muted small">${esc(c.name)}</span>` : '';
@@ -756,7 +758,7 @@ function readSettings(form, t) {
     t.entryMode = v('entryMode'); t.teamSize = Number(v('teamSize')) || 3; t.format = v('format');
     if (t.entryMode === 'mixer') { t.format = 'rr'; t.mixRounds = Math.max(0, Math.min(40, Number(v('mixRounds')) || 0)); t.mixLv = v('mixLv') || ''; if (form.mixFast) t.mixFast = form.mixFast.checked; if (!['3', '5'].includes(t.groupFormat)) t.groupFormat = '3'; E.relevel(t); }
     t.tieFormat = t.teamSize >= 4 ? v('tieFormat') || 'SD' : 'SD';
-    t.numGroups = Number(v('numGroups')) || 0; t.groupSize = Number(v('groupSize')) || 4; t.bestThirds = Number(v('bestThirds')) || 0;
+    if (form.grpDraw) t.grpDraw = form.grpDraw.value; t.numGroups = Number(v('numGroups')) || 0; t.groupSize = Number(v('groupSize')) || 4; t.bestThirds = Number(v('bestThirds')) || 0;
   }
   if (t.stage !== 'setup' && t.matches.length) E.planSchedule(t);
 }
@@ -1190,6 +1192,7 @@ const gameMarks = m => (m.rubbers[0] ? m.rubbers[0].sets : []).map((g, k) => CDO
 const colTag = (m, side, k = 0) => `<span class="cdot" title="${E.COLOUR[E.colourOf(m, side, k)]}">${CDOT[E.colourOf(m, side, k)]}</span>`;
 function fmtText(f) {
   if (!f) return '';
+  if (f.full) return `<b>${f.bo} game</b> · kedua-dua game dimainkan: 2-0 menang, 1-1 seri`;
   return f.bo === 1 ? '<b>1 game</b> · pemenang game menang perlawanan' : `<b>Terbaik ${f.bo} game</b> · menang ${Math.ceil(f.bo / 2)} game dahulu`;
 }
 function liveLine(t, m) {
@@ -1390,7 +1393,7 @@ function viewMatch(t, mid) {
     const bk = +(($app.querySelector(`[data-bk="${ri}|${k}"]`) || {}).value || 0);
     inp(0).value = cur ? '' : j === 0 ? bk + 1 : 0; inp(1).value = cur ? '' : j === 0 ? 0 : bk + 1;
     // kosongkan game selepas pemenang ditentukan (terbaik 3: 2-0 → game 3 tidak dimainkan)
-    let wa = 0, wb = 0; for (let g = 0; g < f.bo; g++) { const x = inp2(ri, g); if (wa >= Math.ceil(f.bo / 2) || wb >= Math.ceil(f.bo / 2)) { x[0].value = ''; x[1].value = ''; } else if (x[0].value !== '') (+x[0].value > +x[1].value ? wa++ : wb++); }
+    let wa = 0, wb = 0; const nd = f.full ? 99 : Math.ceil(f.bo / 2); for (let g = 0; g < f.bo; g++) { const x = inp2(ri, g); if (wa >= nd || wb >= nd) { x[0].value = ''; x[1].value = ''; } else if (x[0].value !== '') (+x[0].value > +x[1].value ? wa++ : wb++); }
     $app.querySelectorAll(`[data-g^="${ri}|"]`).forEach(x => { const [, kk, jj] = x.dataset.g.split('|').map(Number), y = inp2(ri, kk); x.classList.toggle('on', y[0].value !== '' && (+y[0].value > +y[1].value) === (jj === 0)); });
     if (m.status !== 'done') { ls.set(dkey, JSON.stringify(read())); document.getElementById('dmsg').innerHTML = '<span class="draft">✏️ Draf disimpan di telefon ini</span>'; pushLive(); }
     upd();
@@ -1500,7 +1503,7 @@ function pnUnit(t, id) {
 function standingsTable(t, g) {
   const q = t.format === 'group_ko' ? t.qualifyPerGroup : 1;
   const poolN = t.format === 'group_ko' ? (t.pool === '34' ? 2 : t.pool === '3' ? 1 : 0) : 0;
-  const s = E.groupStandings(t, g.name), team = E.isTeam(t);
+  const s = E.groupStandings(t, g.name), team = E.isTeam(t) || (E.fmtFor(t, 'group').full && t.tieRule !== 'next');   // lajur S (seri)
   const sign = n => (n > 0 ? '+' : '') + n, bk = s.some(r => r.bf || r.ba);
   return `<div class="tw"><table><thead><tr><th>#</th><th class="l">${UNIT(t)}</th><th>P</th><th>M</th>${team ? '<th>S</th>' : ''}<th>K</th><th>Mata</th><th>Game ±</th>${bk ? '<th>Baki ±</th>' : ''}</tr></thead>
     <tbody>${s.map((r, i) => `<tr class="${i < q ? 'q' : i < q + poolN ? 'pq' : ''}"><td>${i + 1}</td><td class="l">${E.usesDraw(t) ? pnUnit(t, r.id) : pn(t, r.id)}</td>
@@ -1509,8 +1512,8 @@ function standingsTable(t, g) {
 function matrixHtml(t, g, noCap, pts) {
   const M = E.matrix(t, g.name), st = E.groupStandings(t, g.name);
   return `<div class="tw"><table class="mx"><thead><tr><th class="l">${UNIT(t)}</th>${M.ids.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Mata</th></tr></thead><tbody>
-    ${M.ids.map((id, i) => { const r = st.find(x => x.id === id); const d = r.sf - r.sa; return `<tr><td class="l">${i + 1}. ${esc(E.pname(t, id))}</td>${M.rows[i].map(c => c === 'self' ? '<td class="self"></td>' : c ? `<td class="${c.win ? 'win' : ''}">${c.v[0]}-${c.v[1]}</td>` : '<td>·</td>').join('')}<td><b>${r.pts}</b></td></tr>`; }).join('')}
-  </tbody></table></div><p class="muted small">Baca mengikut baris: game dimenangi pemain di baris itu menentang pemain di lajur. Hijau = menang.</p>`;
+    ${M.ids.map((id, i) => { const r = st.find(x => x.id === id); const d = r.sf - r.sa; return `<tr><td class="l">${i + 1}. ${esc(E.pname(t, id))}</td>${M.rows[i].map(c => c === 'self' ? '<td class="self"></td>' : c ? `<td class="${c.win ? 'win' : c.draw ? 'mx-seri' : ''}">${c.v[0]}-${c.v[1]}</td>` : '<td>·</td>').join('')}<td><b>${r.pts}</b></td></tr>`; }).join('')}
+  </tbody></table></div><p class="muted small">Baca mengikut baris: game dimenangi pemain di baris itu menentang pemain di lajur. Hijau = menang${E.fmtFor(t, 'group').full ? ', kuning = seri' : ''}.</p>`;
 }
 function mixPlanText(t) {
   const P = E.mixPlan(t);
@@ -1872,11 +1875,12 @@ function rulesOf(t) {
     if (t.pool !== '0') rules.push(`Pool kalah: ${t.pool === '34' ? 'peserta tempat ketiga yang tidak layak ke kalah mati utama dan semua peserta tempat keempat' : 'peserta tempat ketiga yang tidak layak ke kalah mati utama'} bermain kalah mati berasingan menggunakan format kalah mati yang sama. BYE (jika ada) diberi kepada peserta terbaik.`);
   }
   const hasTable = t.format !== 'ko';   // kalah mati sahaja: tiada mata / kedudukan
-  if (!E.isMixer(t) && (hasTable || E.isTeam(t))) rules.push(!E.isTeam(t) ? 'Menang: 3 mata. Kalah: 0 mata.'
+  if (!E.isMixer(t) && (hasTable || E.isTeam(t))) rules.push(!E.isTeam(t) ? (E.fmtFor(t, 'group').full ? (t.tieRule === 'next' ? `${E.fmtFor(t, 'group').label.replace(/ \(.*$/, '')} setiap perlawanan kumpulan (kedua-dua dimainkan). Menang: 3 mata. Kalah: 0 mata. Jika 1-1, yang mempunyai baki lebih banyak menang.` : 'Setiap perlawanan kumpulan: 2 game, kedua-dua dimainkan. Menang 2-0: 3 mata. Seri 1-1: 1 mata setiap pihak. Kalah 0-2: 0 mata.') : 'Menang: 3 mata. Kalah: 0 mata.')
     : t.tieFormat === 'SSD' ? `Pertemuan ${E.teamWord(t).toLowerCase()}: Single 1 + Single 2 + Double, ketiga-tiga dimainkan. Setiap ahli bermain sekali sahaja (dua pemain single, dua lagi double). Setiap perlawanan: menang 3 markah, seri (1-1) 1 markah, kalah 0. Pemenang pertemuan = jumlah markah tertinggi. ${t.tieRule === 'next' ? 'Jika markah sama: beza set, kemudian jumlah mata.' : 'Jika markah sama di peringkat kumpulan: seri.'} Kedudukan kumpulan: jumlah markah, kemudian beza set, kemudian bersemuka. Kalah mati: jika markah sama, penentu beza set, kemudian jumlah mata.`
     : `Pertemuan ${E.teamWord(t).toLowerCase()}: 1 perlawanan perseorangan + 1 perlawanan regu. Menang 2-0: 3 mata. Seri 1-1: 1 mata. Kalah: 0 mata.`);
-  rules.push('Warna buah: app mengundi pihak yang bermain ⚪ Putih/Coklat dan ⚫ Hitam bagi setiap perlawanan (dipapar dalam jadual). Jika terbaik 3 game, warna bertukar setiap game. Putih/Coklat memulakan game.', `Keputusan direkod: siapa menang setiap game${t.format === 'ko' ? '' : ', beserta baki (buah lawan yang masih tinggal) untuk penentu kedudukan'}. Tiada skor mata.`);
+  rules.push('Warna buah: app mengundi pihak yang bermain ⚪ Putih/Coklat dan ⚫ Hitam bagi setiap perlawanan (dipapar dalam jadual). Jika lebih daripada 1 game, warna bertukar setiap game. Putih/Coklat memulakan game.', `Keputusan direkod: siapa menang setiap game${t.format === 'ko' ? '' : ', beserta baki (buah lawan yang masih tinggal) untuk penentu kedudukan'}. Tiada skor mata.`);
   if (!E.isMixer(t)) rules.push(`${setRuleTxt(t)}.`);
+  if (t.grpDraw === 'lv' && t.format === 'group_ko' && E.schemeOf(t)) rules.push(`Undian kumpulan diimbangkan ikut tahap: ${UNIT(t).toLowerCase()} bertahap tertinggi diundi dahulu, satu ke setiap kumpulan; bila tahap itu habis, diteruskan dengan tahap seterusnya. Dalam setiap pusingan undian, yang lebih kuat diberi kepada kumpulan yang jumlah tahapnya paling rendah.${E.isTeam(t) || t.entryMode !== 'single' ? ' Tahap regu = jumlah tahap ahlinya.' : ''}`);
   if (!E.isMixer(t) && hasTable) rules.push('Jika mata sama, susunan ditentukan mengikut turutan: (1) beza menang-kalah bilangan perlawanan, (2) beza menang-kalah bilangan game, (3) baki ± = jumlah baki ketika menang − jumlah baki ketika kalah (baki = buah lawan yang masih tinggal bila game tamat), (4) keputusan bersemuka (pertemuan sesama peserta yang masih sama; jika tiga atau lebih, bilangan kemenangan sesama mereka). Contoh: 5-2 (+3).');
   const HS = E.HC_SCHEMES[t.hcMode];
   if (t.drawLv && (t.entryMode === 'double_draw' || E.isTeam(t))) rules.push(`Undian ${E.isTeam(t) ? E.teamWord(t).toLowerCase() : 'regu'} diimbangkan ikut tahap: pemain disusun ikut tahap dan dibahagi kepada pot; pot kuat diundi dahulu, kemudian setiap pot seterusnya diberi kepada ${E.isTeam(t) ? E.teamWord(t).toLowerCase() : 'regu'} yang jumlah tahapnya paling rendah (cth. Naga + Helang, Singa + Rimau).`);

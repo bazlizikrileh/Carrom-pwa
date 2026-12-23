@@ -22,6 +22,8 @@ const nextPow2 = n => { let s = 2; while (s < n) s *= 2; return s; };
 export const SET_FORMATS = {
   '1': { bo: 1, full: false, label: '1 game' },
   '3': { bo: 3, full: false, label: 'Terbaik 3 game (2-0 / 2-1)' },
+  // Kumpulan sahaja: kedua-dua game dimainkan → 2-0 menang, 1-1 seri
+  F2: { bo: 2, full: true, label: '2 game (2-0 / 1-1 seri)' },
 };
 export const fmtFor = (t, stage) => (t.entryMode === 'mixer' ? SET_FORMATS[t.groupFormat === '5' ? '5' : '3'] : SET_FORMATS[stage === 'group' ? t.groupFormat : t.koFormat] || SET_FORMATS['1']);
 
@@ -73,7 +75,7 @@ export function newTournament(opts = {}) {
 export function migrate(t) {
   if (t.gameType && !t.entryMode) t.entryMode = t.gameType === 'regu' ? 'team' : t.gameType;
   if (t.bestOf && !t.groupFormat) { t.groupFormat = String(t.bestOf === 3 ? 3 : 5); t.koFormat = t.groupFormat; }
-  if (!SET_FORMATS[t.groupFormat]) t.groupFormat = '1'; if (!SET_FORMATS[t.koFormat]) t.koFormat = t.groupFormat;
+  if (!SET_FORMATS[t.groupFormat]) t.groupFormat = '1'; if (!SET_FORMATS[t.koFormat] || SET_FORMATS[t.koFormat].full) t.koFormat = SET_FORMATS[t.groupFormat].full ? '1' : t.groupFormat;
   t.sport ||= 'carrom';
   t.rounds ||= {}; t.individuals ||= []; t.groups ||= []; t.matches ||= [];
   t.pool ||= '0'; t.poolMode ||= 'M'; t.koMode ||= (t.mirror === false ? 'U' : 'M');
@@ -245,6 +247,7 @@ export function evaluateMatch(t, m) {
   } else if (o.ra !== o.rb) side = o.ra > o.rb ? 'a' : 'b';
   else if (m.stage === 'group' && (isTeam(t) || drawOk)) o.draw = true;
   else if (o.sa !== o.sb) side = o.sa > o.sb ? 'a' : 'b';
+  else if (!isTeam(t) && (([f1, a1]) => f1 !== a1)(bakiOf(m, 'a'))) side = (([f1, a1]) => f1 > a1)(bakiOf(m, 'a')) ? 'a' : 'b';   // 1-1: baki lebih banyak menang
   else if (o.pa !== o.pb) side = o.pa > o.pb ? 'a' : 'b';
   else if (m.override === m.a || m.override === m.b) o.winner = m.override;
   else o.needsDecision = true;
@@ -301,9 +304,16 @@ export function groupCount(t) {
 }
 
 // Cabutan: kocok, agih seperti membahagi kad A, B, C … kembali ke A
+// Nilai tahap satu peserta (single = nilai pemain; regu/trio = jumlah ahli). null jika tiada tahap langsung.
+export function partVal(t, p) {
+  const names = p.members && p.members.length ? p.members : [p.name];
+  const v = names.map(n => lvVal(t, n, names.length > 1 ? 'D' : 'S')).filter(x => x != null);
+  return v.length ? v.reduce((a, b) => a + b, 0) : null;
+}
 export function drawGroups(t) {
-  const ids = shuffle(t.participants.map(p => p.id));
   const G = groupCount(t);
+  if (t.grpDraw === 'lv' && schemeOf(t)) return drawGroupsLv(t, G);
+  const ids = shuffle(t.participants.map(p => p.id));
   const groups = Array.from({ length: G }, (_, i) => ({ name: GN[i], members: [] })), order = [];
   // Setiap pusingan: satu nama ke setiap kumpulan, susunan kumpulan rawak.
   // Pusingan terakhir yang tidak penuh kekal ke kumpulan awal (A, B…) supaya saiz kumpulan ikut peraturan, tetapi susunannya rawak.
@@ -314,6 +324,25 @@ export function drawGroups(t) {
   }
   t.drawOrder = { ...(t.drawOrder || {}), groups: order };
   setGroups(t, groups);
+}
+
+// Undian imbang tahap: nilai tertinggi diundi dahulu, satu ke setiap kumpulan; bila tahap itu habis,
+// teruskan dengan tahap seterusnya. Dalam setiap pusingan, peserta lebih kuat diberi kepada kumpulan
+// yang jumlah nilainya paling rendah (seri → rawak). Tiada tahap = paling akhir.
+function drawGroupsLv(t, G) {
+  const val = Object.fromEntries(t.participants.map(p => [p.id, partVal(t, p)]));
+  const ids = shuffle(t.participants.map(p => p.id)).sort((x, y) => (val[y] ?? -1) - (val[x] ?? -1));
+  const groups = Array.from({ length: G }, (_, i) => ({ name: GN[i], members: [], sum: 0 })), order = [];
+  for (let r = 0; r * G < ids.length; r++) {
+    const left = Math.min(G, ids.length - r * G);
+    // pusingan tidak penuh kekal ke kumpulan awal (A, B…) seperti undian biasa
+    const elig = shuffle([...Array(left).keys()]).sort((a, b) => groups[a].sum - groups[b].sum);
+    const perm = [];
+    for (let j = 0; j < left; j++) { const gi = elig[j], id = ids[r * G + j]; groups[gi].members.push(id); groups[gi].sum += val[id] || 0; perm.push(gi); }
+    order.push(perm);
+  }
+  t.drawOrder = { ...(t.drawOrder || {}), groups: order };
+  setGroups(t, groups.map(({ name, members }) => ({ name, members })));
 }
 
 // Import kumpulan yang telah diundi: "A | Nama1 / Nama2 (2) | Nama3 | …"
@@ -1021,7 +1050,7 @@ export const HC_SCHEMES = {
 export const rubberTypes = t => !isTeam(t) ? ['S'] : t.tieFormat === 'SSD' ? ['S', 'S', 'D'] : ['S', 'D'];
 const lvKey = n => String(n || '').trim().toLowerCase();
 // Teks tahap → kod (cth. "Naga Elit", "ne", "singa", "lion w", "wanita tiger", "Helang (W)")
-export const lvScheme = t => HC_SCHEMES[t.hcMode] ? t.hcMode : HC_SCHEMES[t.mixLv] ? t.mixLv : t.drawLv && isDrawMode(t.entryMode) ? 'carrom' : '';
+export const lvScheme = t => HC_SCHEMES[t.hcMode] ? t.hcMode : HC_SCHEMES[t.mixLv] ? t.mixLv : (t.drawLv && isDrawMode(t.entryMode)) || t.grpDraw === 'lv' ? 'carrom' : '';
 // Skim tahap dengan nilai yang ditetapkan penganjur (carrom sahaja)
 export function schemeOf(t) {
   const k = lvScheme(t), S = HC_SCHEMES[k]; if (!S) return null;

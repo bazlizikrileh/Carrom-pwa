@@ -127,6 +127,7 @@ tr:last-child td { border-bottom: 0; }
 .mx td { font-size: 12px; padding: 6px 4px; min-width: 38px; }
 .mx td.self { background: repeating-linear-gradient(45deg, #2a2f3a 0 3px, #3f4552 3px 7px); }
 .mx td.win { color: var(--win); font-weight:700; }
+.mx td.mx-seri { color:#7a5b00; background:#fff6d6; font-weight:700; }
 .mx td.l { white-space: nowrap; }
 
 /* Senarai perlawanan (gaya LekaPong) */
