@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import * as LV from './live.js';
 import * as PUSH from './push.js';
 
-const VERSION = 'C1.23.5';
+const VERSION = 'C1.23.6';
 // Getaran ringan (Android); senyap, tiada bunyi. iPhone tidak menyokong getaran dari web.
 const vib = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const PINGPONG_URL = 'https://pingpongsantai-portal.pages.dev/';   // pautan silang ke Portal Pingpong
@@ -2850,14 +2850,47 @@ function blankMatrices(t) {
   }
   return out.join('');
 }
+// 📋 Jadual bercetak: ikut sesi, dengan HC, papan, pengadil & ruang tulis keputusan
+function printSchedule(t) {
+  const c = clubOf(t), U = LV.umpirePlan(t);
+  const d = t.date ? new Date(t.date + 'T00:00') : null;
+  const sub = [d && !isNaN(d) ? `${HARI[d.getDay()]}, ${fmtDate(t.date)}` : '', t.venue === 'X' ? t.venueName : E.VENUES[t.venue] || '', fmtText(E.fmtFor(t, 'group'), t).replace(/<[^>]+>/g, '')].filter(Boolean).join(' · ');
+  const ms = t.matches.filter(m => m.status !== 'bye' && m.a !== 'BYE' && m.b !== 'BYE' && m.session)
+    .sort((x, y) => x.session - y.session || String(x.table || '').localeCompare(String(y.table || ''), 'ms', { numeric: true }));
+  if (!ms.length) return '';
+  const bk = t.format !== 'ko';
+  let h = '', ss = null, ko = false;
+  const row = m => { const ul = umpLine(t, m, U).replace(/^Pengadil: /, ''), lbl = m.stage === 'group' ? (t.groups.length > 1 ? `Kump ${m.group}` : '') : E.stageLabel(t, m);
+    const side = k => m[k] ? `<b>${esc(E.pname(t, m[k]))}</b>${hcOf(t, m[k]) != null ? ` <span class="pj-hc">HC ${hcOf(t, m[k])}</span>` : ''}` : `<i>${esc(sideTxt(t, m, k))}</i>`;
+    return `<tr><td class="pj-g">${esc(E.matchCode(m) || '')}</td><td class="pj-k">${esc(lbl)}</td><td>${side('a')}</td><td class="pj-l">lwn</td><td>${side('b')}</td><td class="pj-p">${esc(tableTxt(t, m))}</td>${t.noUmp ? '' : `<td class="pj-u">${esc(ul)}</td>`}<td class="pj-r">${m.status === 'done' ? esc(E.tieScore(t, E.evaluateMatch(t, m)).join('-')) : ''}</td></tr>`; };
+  for (const m of ms) {
+    if (m.stage !== 'group' && !ko) { ko = true; h += `<tr class="pj-sec"><td colspan="${t.noUmp ? 7 : 8}">⚔️ KALAH MATI</td></tr>`; }
+    if (m.session !== ss) { ss = m.session; h += `<tr class="pj-ses"><td colspan="${t.noUmp ? 7 : 8}">Sesi ${ss}${t.startTime ? ' · ' + esc(E.sessionTime(t, ss)) + ' (anggaran)' : ''}</td></tr>`; }
+    h += row(m);
+  }
+  return `<div class="pj"><div class="pj-head">${c.logos[0] ? `<img src="${c.logos[0]}" alt="">` : ''}<div><b>Jadual Perlawanan</b><div>${esc(t.name)}</div><small>${esc(sub)}</small></div></div>
+    <table class="pj-t"><thead><tr><th>Kod</th><th></th><th>Pihak A</th><th></th><th>Pihak B</th><th>Papan</th>${t.noUmp ? '' : '<th>Pengadil</th>'}<th>Keputusan${bk ? '<br><small>(game)</small>' : ''}</th></tr></thead><tbody>${h}</tbody></table>
+    <p class="pj-note">Papan & masa ialah anggaran — papan sebenar diagih ikut papan yang kosong (tab 🟢 Langsung). Tulis keputusan game (cth. 2-0, 1-1) dalam lajur Keputusan.</p></div>`;
+}
 async function viewKadSkor(t) {
   const K = await import('./poster-kit.js');
+  if (_kdSel === 'jd') {
+    const html = printSchedule(t);
+    $app.innerHTML = `<div class="noprint"><a href="#/t/${t.id}/jadual" class="muted">← Kembali ke Jadual</a>
+      <h2 class="h-big" style="font-size:22px">🖨️ Kad keputusan &amp; jadual</h2>
+      <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks'], ['jd', '📋 Jadual']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
+        <button class="pill-btn orange small" id="kdPrint"><span class="dot"></span>Cetak jadual</button></div></div>
+      ${html || '<p class="muted">Jana jadual dahulu.</p>'}`;
+    $app.querySelectorAll('[data-kd]').forEach(b => (b.onclick = () => { _kdSel = b.dataset.kd; viewKadSkor(t); }));
+    document.getElementById('kdPrint').onclick = () => window.print();
+    return;
+  }
   if (_kdSel === 'mat') {
     const html = blankMatrices(t);
     $app.innerHTML = `<div class="noprint"><a href="#/t/${t.id}/jadual" class="muted">← Kembali ke Jadual</a>
       <h2 class="h-big" style="font-size:22px">🖨️ Kad keputusan &amp; matriks</h2>
       <p class="muted small">Matriks kosong untuk merekod keputusan secara manual jika internet atau telefon bermasalah.</p>
-      <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
+      <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks'], ['jd', '📋 Jadual']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
         <button class="pill-btn orange small" id="kdPrint"><span class="dot"></span>Cetak matriks</button></div></div>
       ${html ? `<style>@page { size: A4 portrait; margin: 10mm; }</style><div class="ks-land">${html}</div>` : '<p class="muted">Jana jadual dahulu.</p>'}`;
     // cetak "landskap" pada kertas potret: kandungan diputar 90° (telefon Android sering abaikan tetapan landskap)
@@ -2895,7 +2928,7 @@ async function viewKadSkor(t) {
   $app.innerHTML = `<div class="noprint"><a href="#/t/${t.id}/jadual" class="muted">← Kembali ke Jadual</a>
     <h2 class="h-big" style="font-size:22px">🖨️ Kad keputusan (cetak untuk papan)</h2>
     <p class="muted small">Satu kad untuk setiap perlawanan: warna buah, siapa pukul dahulu, handicap dan kotak tanda pemenang. Berguna jika internet atau telefon bermasalah. Imbas kod QR pada kad untuk memasukkan keputusan kemudian.</p>
-    <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
+    <div class="row" style="gap:6px;margin-bottom:10px">${[['pending', 'Belum tamat'], ['all', 'Semua'], ['mat', '🔢 Matriks'], ['jd', '📋 Jadual']].map(([k, v]) => `<button class="pill-btn small ${_kdSel === k ? 'brand' : 'light'}" data-kd="${k}">${v}</button>`).join('')}
       <button class="pill-btn orange small" id="kdPrint"><span class="dot"></span>Cetak (${ms.length} kad)</button></div></div>
     ${ms.length ? (() => { const C = ms.map(card), pg = []; for (let i = 0; i < C.length; i += 4) pg.push(`<div class="ks-sheet ks-pg">${C.slice(i, i + 4).join('')}</div>`); return pg.join(''); })() : '<p class="muted">Tiada perlawanan.</p>'}`;
   $app.querySelectorAll('[data-kd]').forEach(b => (b.onclick = () => { _kdSel = b.dataset.kd; viewKadSkor(t); }));
@@ -3635,7 +3668,7 @@ function grpBlocksTxt(t) {
   return t.groups.map(g => { const b = E.groupBlock({ ...t, groupHalls: true }, { stage: 'group', group: g.name }, N); return b ? `${g.name}: Papan ${T[b[0]].k}${b[1] - b[0] > 1 ? '–' + T[b[1] - 1].k : ''}` : ''; }).filter(Boolean).join(' · ') || 'papan tidak cukup';
 }
 function viewJadual(t) {
-  const head = section('Jadual', 'Jadual Perlawanan') + (t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px;gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn small" style="background:#25d366;color:#fff" id="jdWa">🖼️ Gambar jadual (WhatsApp)</button><button type="button" class="pill-btn light small" id="jdCp">📋 Salin teks</button>${canEdit(t) ? `<a class="pill-btn light small" href="#/t/${t.id}/kadskor">🖨️ Kad keputusan bercetak</a>` : ''}</div>` : '');
+  const head = section('Jadual', 'Jadual Perlawanan') + (t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px;gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn small" style="background:#25d366;color:#fff" id="jdWa">🖼️ Gambar jadual (WhatsApp)</button><button type="button" class="pill-btn light small" id="jdCp">📋 Salin teks</button><button type="button" class="pill-btn light small" id="jdPr">🖨️ Cetak jadual</button>${canEdit(t) ? `<a class="pill-btn light small" href="#/t/${t.id}/kadskor">🖨️ Kad keputusan bercetak</a>` : ''}</div>` : '');
   const mxHead = E.isMixer(t) && t.matches.length ? `<div class="row noprint" style="margin:-4px 0 10px"><button class="pill-btn orange small" data-mxs="1"><span class="dot"></span>▶▶ Tonton undian semua sesi</button></div>` : '';
   const all = t.matches.filter(m => m.status !== 'bye' && m.a !== 'BYE' && m.b !== 'BYE');
   if (!all.length) { $app.innerHTML = head + `<div class="card"><p class="muted">Jadual belum dijana.${canAdmin(t) ? ' Jana kumpulan dan jadual di tab ⚙️ Tetapan.' : ''}</p></div>`; return; }
@@ -3664,6 +3697,7 @@ function viewJadual(t) {
     <p class="muted small">Sesi dan papan ialah anggaran. Semasa pertandingan, ikut tab 🟢 Langsung untuk papan sebenar.${LV.mixFast(t) ? ' <b>⚡ Papan pantas aktif:</b> pasangan bagi perlawanan yang belum bermula diundi semula bila papan kosong.' : ''}</p>`;
   { const wa = document.getElementById('jdWa'), cp = document.getElementById('jdCp');
     if (wa) wa.onclick = () => scheduleImage(t);
+    const pr = document.getElementById('jdPr'); if (pr) pr.onclick = () => { _kdSel = 'jd'; location.hash = `#/t/${t.id}/kadskor`; };
     if (cp) cp.onclick = async () => { const tx = scheduleMessage(t); try { await navigator.clipboard.writeText(tx); toast('Jadual disalin. Tampal di group WhatsApp.'); } catch { prompt('Salin jadual:', tx); } }; }
   document.getElementById('jdSel').onchange = e => { jdSel = e.target.value; viewJadual(t); };
   $app.querySelectorAll('[data-mxs]').forEach(b => (b.onclick = e => { e.stopPropagation(); playMixDraw(t, +b.dataset.mxs, true); }));

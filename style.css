@@ -1220,3 +1220,20 @@ body.tv .as-bar { display:none; }
   .ks-pg .ks-c .ks-box.wide { width:40px; height:26px; }
   .ks-pg .ks-foot { margin-top:4px; gap:6px; font-size:10px; }
 }
+/* 📋 jadual bercetak */
+.pj { background:#fff; color:#111; padding:10px; border-radius:12px; }
+.pj-head { display:flex; gap:12px; align-items:center; border-bottom:3px solid #ff7a1a; padding-bottom:8px; margin-bottom:8px; }
+.pj-head img { width:54px; height:54px; object-fit:contain; }
+.pj-head b { font-size:20px; } .pj-head div div { font-weight:700; } .pj-head small { color:#555; }
+.pj-t { width:100%; border-collapse:collapse; font-size:13px; }
+.pj-t th { text-align:left; font-size:11px; color:#555; border-bottom:1.5px solid #333; padding:4px; }
+.pj-t td { border-bottom:1px solid #ccc; padding:5px 4px; vertical-align:middle; }
+.pj-g { font-weight:800; font-family:var(--mono, monospace); white-space:nowrap; }
+.pj-k { color:#666; font-size:11px; white-space:nowrap; } .pj-l { color:#888; font-size:11px; text-align:center; }
+.pj-p { white-space:nowrap; } .pj-u { font-size:12px; }
+.pj-r { width:16%; min-width:60px; border-left:1px solid #ccc; text-align:center; font-weight:800; }
+.pj-hc { display:inline-block; font:700 10px/1.4 var(--mono, monospace); background:#eef1f6; padding:0 4px; border-radius:4px; white-space:nowrap; }
+.pj-ses td { background:#fff3e6; color:#c2560c; font-weight:800; padding:6px 4px; border-bottom:1.5px solid #e2a96d; }
+.pj-sec td { background:#0f1d3a; color:#fff; font-weight:800; padding:6px 4px; }
+.pj-note { font-size:11px; color:#555; margin-top:8px; }
+@media print { .pj { padding:0; } .pj-t tr { break-inside:avoid; } .pj-ses td, .pj-sec td, .pj-hc { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
